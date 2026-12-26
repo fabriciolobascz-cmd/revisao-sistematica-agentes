@@ -40,7 +40,7 @@ As nove frases com erro que não recebem ERRO são duas estimativas com interval
 
 Num manuscrito longo, os números ausentes do CSV podem gerar centenas de avisos. Um DOCX no limite de 3 milhões de caracteres levou até 18 segundos no computador do teste.
 
-Introduzimos 22 defeitos no código, um por vez, para ver se os testes falhavam. Dez deles passavam na suíte anterior. Todos foram detectados.
+Introduzimos 22 defeitos no código, um por vez, para ver se os testes falhavam. Eles incluem os dez tipos de defeito que passavam na suíte anterior. Um dos 22 ainda passou e ganhou um teste. Depois disso, todos foram detectados.
 
 ## Comparação com R
 
