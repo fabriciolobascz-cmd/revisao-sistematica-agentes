@@ -1,59 +1,74 @@
 """Sínteses de dois braços independentes. Intervalos bilaterais de 95%."""
-import csv
 import math
-from pathlib import Path
+import re
 
 import numpy as np
 from scipy.optimize import brentq
 from scipy.stats import norm, t
 
+from .arquivos import ler_dicionarios
 from .dados import indexar
 
 CAMPOS = "estudo,media_a,dp_a,n_a,media_b,dp_b,n_b,eventos_a,eventos_b".split(",")
 Z = norm.ppf(.975)
+MAIOR, MENOR_DP, MAIOR_N = 1e12, 1e-12, 10**9
+
+
+def ler_numero(valor, local, avisos):
+    """Recuse separador de milhar e avise quando o ponto ou a vírgula deixar dúvida."""
+    texto = valor.replace("−", "-")
+    if not re.fullmatch(r"[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d{1,3})?", texto, re.ASCII):
+        raise ValueError(f"{local}: '{valor}' não é um número aceito. Use ponto ou vírgula só para "
+                         "os decimais, sem separador de milhar. Se o dado faltar, escreva NR.")
+    x = float(texto.replace(",", "."))
+    if abs(x) > MAIOR:
+        raise ValueError(f"{local}: '{valor}' passa do limite aceito ({MAIOR:.0e}).")
+    if re.fullmatch(r"[+-]?[1-9]\d{0,2}[.,]\d{3}", texto, re.ASCII):
+        lido = f"{x:g}".replace(".", ",")
+        avisos.append(f"{local}: '{valor}' foi lido como {lido}. Se for milhar, retire o separador.")
+    return x
 
 
 def ler_estudos(arquivo):
-    with Path(arquivo).open(encoding="utf-8-sig", newline="") as entrada:
-        leitor = csv.DictReader(entrada, strict=True)
-        if leitor.fieldnames != CAMPOS:
-            raise ValueError("Cabeçalho esperado: " + ",".join(CAMPOS))
-        linhas, exclusoes = [], []
-        for linha in leitor:
-            n = leitor.line_num
-            if None in linha or None in linha.values():
-                raise ValueError(f"Linha {n} com quantidade incorreta de campos.")
-            linha = {k: v.strip() for k, v in linha.items()}
-            ausentes = [k for k, v in linha.items() if v.upper() in ("", "NR")]
-            nome = linha["estudo"]
-            if ausentes:
-                exclusoes.append(f"Linha {n} ({nome or '?'}), fora de DM e RR. "
-                                 f"NR ou vazio em {', '.join(ausentes)}.")
-                continue
-            if not nome.isprintable():
-                raise ValueError(f"Linha {n} com nome inválido.")
-            for campo in CAMPOS[1:]:
-                valor = linha[campo]
-                if campo.startswith(("n_", "eventos_")):
-                    if not valor.isdecimal():
-                        raise ValueError(f"Linha {n}, {campo} deve ser inteiro não negativo.")
-                    linha[campo] = int(valor)
-                else:
-                    x = float(valor.replace(",", ".").replace("−", "-"))
-                    if not math.isfinite(x) or (campo.startswith("dp_") and x < 0):
-                        raise ValueError(f"Linha {n}, {campo} inválido.")
-                    linha[campo] = x
-            for grupo in ("a", "b"):
-                tamanho = linha["n_" + grupo]
-                if tamanho < 2 or linha["eventos_" + grupo] > tamanho:
-                    raise ValueError(f"Linha {n}, confira n e eventos no braço {grupo}.")
-            if not (linha["dp_a"] or linha["dp_b"]):
-                raise ValueError(f"Linha {n} sem variância para a diferença.")
-            if linha["eventos_a"] == linha["eventos_b"] == 0:
-                exclusoes.append(f"Linha {n} ({nome}), fora da RR. Zero duplo.")
-            linhas.append(linha)
+    leitor = ler_dicionarios(arquivo, CAMPOS)
+    linhas, exclusoes, avisos = [], [], []
+    for linha in leitor:
+        n = leitor.line_num
+        if None in linha or None in linha.values():
+            raise ValueError(f"Linha {n} com quantidade incorreta de campos.")
+        linha = {k: v.strip() for k, v in linha.items()}
+        ausentes = [k for k, v in linha.items() if v.upper() in ("", "NR")]
+        nome = linha["estudo"]
+        if ausentes:
+            exclusoes.append(f"Linha {n} ({nome or '?'}), fora de DM e RR. "
+                             f"NR ou vazio em {', '.join(ausentes)}.")
+            continue
+        if not nome.isprintable():
+            raise ValueError(f"Linha {n} com nome inválido.")
+        for campo in CAMPOS[1:]:
+            valor = linha[campo]
+            if campo.startswith(("n_", "eventos_")):
+                if not re.fullmatch("[0-9]{1,10}", valor) or int(valor) > MAIOR_N:
+                    raise ValueError(f"Linha {n}, {campo}: '{valor}' deve ser inteiro não "
+                                     "negativo, sem separador de milhar.")
+                linha[campo] = int(valor)
+            else:
+                x = ler_numero(valor, f"Linha {n}, {campo}", avisos)
+                if campo.startswith("dp_") and (x < 0 or 0 < x < MENOR_DP):
+                    raise ValueError(f"Linha {n}, {campo}: desvio padrão negativo ou "
+                                     "pequeno demais.")
+                linha[campo] = x
+        for grupo in ("a", "b"):
+            tamanho = linha["n_" + grupo]
+            if tamanho < 2 or linha["eventos_" + grupo] > tamanho:
+                raise ValueError(f"Linha {n}, confira n e eventos no braço {grupo}.")
+        if not (linha["dp_a"] or linha["dp_b"]):
+            raise ValueError(f"Linha {n} sem variância para a diferença.")
+        if linha["eventos_a"] == linha["eventos_b"] == 0:
+            exclusoes.append(f"Linha {n} ({nome}), fora da RR. Zero duplo.")
+        linhas.append(linha)
     indexar(linhas, "estudo")
-    return linhas, exclusoes
+    return linhas, exclusoes, avisos
 
 
 def reml(y, v):
@@ -72,7 +87,10 @@ def reml(y, v):
     if amplitude == 0:
         return 0.
     teto = len(y) * amplitude ** 2
-    pontos = np.geomspace(min(v.min(), teto) * 1e-8, teto, 64)
+    piso = min(v.min(), teto) * 1e-8
+    if piso == 0:  # Diferenças menores que a precisão do cálculo.
+        return 0.
+    pontos = np.geomspace(piso, teto, 64)
     candidatos = [0.]
     a, sa = 0., escore(0.)
     for b in pontos:
@@ -146,12 +164,15 @@ def sintetizar(linhas):
 
 
 def analisar_meta(arquivo):
-    linhas, exclusoes = ler_estudos(arquivo)
+    linhas, exclusoes, ambiguos = ler_estudos(arquivo)
     valores, estudos, avisos = sintetizar(linhas)
     relatorio = ["DM = diferença de médias (A menos B). RR = razão de riscos (A sobre B).",
                  "Os limites inf e sup indicam intervalos de 95%. I² em porcentagem.",
                  "O intervalo de predição (pred) exige pelo menos três estudos.",
-                 "", "Exclusões", *(exclusoes or ["Nenhuma."]), "", "Síntese"]
+                 "", "Exclusões", *(exclusoes or ["Nenhuma."]), ""]
+    if ambiguos:
+        relatorio.extend(["Avisos de leitura", *ambiguos, ""])
+    relatorio.append("Síntese")
     for i in range(-1, len(linhas)):
         if i >= 0:
             relatorio.extend(["", "Sem " + linhas[i]["estudo"]])

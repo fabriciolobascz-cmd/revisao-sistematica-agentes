@@ -11,6 +11,7 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 from docx.table import Table
 
+from .arquivos import abrir_docx, ler_texto
 from .dados import numeros
 
 AZUL = "1F4EB4"
@@ -25,7 +26,7 @@ FIM = "Referências"
 def modelo(arquivo, valores):
     linhas = []
     usadas = set()
-    for n, linha in enumerate(Path(arquivo).read_text(encoding="utf-8-sig").splitlines(), 1):
+    for n, linha in enumerate(ler_texto(arquivo).splitlines(), 1):
         linha = linha.strip()
         if not linha:
             continue
@@ -133,11 +134,13 @@ def gerar(arquivo, csv, destino):
             p.paragraph_format.space_before = Pt(6)
         for trecho, cor in trechos(texto):
             p.add_run(trecho).font.color.rgb = RGBColor.from_string(cor)
+    Path(destino).parent.mkdir(parents=True, exist_ok=True)
     doc.save(destino)
 
 
 def cor_direta(run):
-    return str(run.font.color.rgb)
+    valores = run._r.xpath("./w:rPr/w:color/@w:val")
+    return valores[0].upper() if valores else ""
 
 
 def conteudo(doc, csv, erros):
@@ -176,14 +179,18 @@ def contar(doc):
 
 
 def conferir_manuscrito(docx, csv, arquivo, revista):
-    limites = tomllib.loads(Path(revista).read_text(encoding="utf-8-sig"))
+    try:
+        limites = tomllib.loads(ler_texto(revista))
+    except tomllib.TOMLDecodeError:
+        raise ValueError(f"Confira a escrita de {Path(revista).name}. "
+                         "Use linhas como palavras = 130.") from None
     if set(limites) != {"palavras", "referencias"} or any(
         type(n) is not int or n < 0 for n in limites.values()
     ):
         raise ValueError("Defina palavras e referencias como inteiros não negativos.")
     valores = numeros(csv)
     linhas = modelo(arquivo, valores)
-    doc = Document(docx)
+    doc = abrir_docx(docx)
     erros = []
     if doc.element.body.xpath(".//w:ins|.//w:del|.//w:tbl//w:drawing|.//w:hyperlink|.//w:sdt"):
         erros.append("Formato fora do modelo. Use parágrafos simples sem revisões pendentes.")

@@ -30,6 +30,14 @@ def test_contagens_invalidas(tmp_path):
         analisar(origem, tmp_path / "resultados.csv")
 
 
+def test_media_arredonda_para_cima(tmp_path):
+    origem, destino = tmp_path / "estudos.csv", tmp_path / "resultados.csv"
+    linhas = [f"P{i},{int(i == 0)},0,0,{int(i == 0)}" for i in range(8)]
+    origem.write_text("estudo,aros_dobra,aros_plana,alvos_dobra,alvos_plana\n" + "\n".join(linhas))
+    analisar(origem, destino)
+    assert destino.read_text().splitlines()[2:] == ["aros,0.13", "alvos,-0.13"]
+
+
 def test_preserva_entrada(tmp_path):
     caminho = tmp_path / "a.csv"
     caminho.write_text("estudo,item,resposta,evidencia\nX,A,sim,ficha\n")

@@ -158,3 +158,16 @@ def test_exemplo_completo(tmp_path, monkeypatch, capsys):
 def test_modelo_tabela_invalida(exemplo, trecho):
     MODELO.write_text(MODELO.read_text(encoding="utf-8") + "\n" + trecho, encoding="utf-8")
     assert conferir() == 2
+
+
+def test_referencia_repetida(exemplo, capsys):
+    MODELO.write_text(MODELO.read_text(encoding="utf-8") + "\n[LUM] Outra entrada.\n", encoding="utf-8")
+    gerar(MODELO, CSV, DOC)
+    assert conferir() == 1
+    assert "Referência repetida [LUM]" in capsys.readouterr().out
+
+
+def test_revista_malformada(exemplo, capsys):
+    LIMITES.write_text("palavras: 130", encoding="utf-8")
+    assert conferir() == 2
+    assert "Confira a escrita de revista.toml" in capsys.readouterr().err

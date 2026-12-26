@@ -3,15 +3,15 @@ import argparse
 import csv
 import sys
 from pathlib import Path
-from zipfile import BadZipFile
 
-from docx import Document
-from docx.opc.exceptions import PackageNotFoundError
-from lxml.etree import XMLSyntaxError
-
+from .arquivos import abrir_docx, explicar, proteger, usar_utf8
 from .dados import analisar, comparar
 from .manuscrito import conferir_manuscrito, contar, gerar
 from .retomada import executar
+
+
+SAIDAS = {"analisar": "resultados", "metanalise": "resultados", "gerar": "docx",
+          "comparar": "destino"}
 
 
 def argumentos(argv):
@@ -30,6 +30,9 @@ def argumentos(argv):
         p = sub.add_parser(nome)
         for campo in campos.split():
             p.add_argument(campo, type=Path)
+        if nome in SAIDAS:
+            p.add_argument("--sobrescrever", action="store_true",
+                           help="Substituir arquivos de saída que já existam")
     retomar = sub.add_parser("retomar", help="Executar uma etapa até obter código zero")
     retomar.add_argument("--pasta", required=True, type=Path)
     retomar.add_argument("--tentativas", type=int, default=3)
@@ -49,11 +52,11 @@ def conferir(*args):
 
 
 def exemplo():
-    from .sintese import exportar
+    from .sintese import exportar, nomes
 
     origem, saida = Path("exemplo"), Path("saida")
-    saida.mkdir(exist_ok=True)
     resultados, docx = saida / "resultados.csv", saida / "manuscrito.docx"
+    proteger([*nomes(resultados), docx], sobrescrever=True)
     modelo = origem / "sintese.txt"
     exportar(origem / "voos.csv", resultados, origem / "estudos.csv")
     gerar(modelo, resultados, docx)
@@ -63,15 +66,16 @@ def exemplo():
 
 
 def main(argv=None):
+    usar_utf8()
     a = argumentos(argv)
     try:
-        saidas = {"analisar": "resultados", "gerar": "docx", "comparar": "destino"}
-        if a.acao in saidas:
-            saida = saidas[a.acao]
-            destino = getattr(a, saida).resolve()
-            if any(v.resolve() == destino for k, v in vars(a).items()
-                   if k != saida and isinstance(v, Path)):
-                raise ValueError("Escolha uma saída diferente dos arquivos de entrada.")
+        if a.acao in SAIDAS:
+            from .sintese import nomes
+            campo = SAIDAS[a.acao]
+            destino = getattr(a, campo)
+            entradas = [v for k, v in vars(a).items() if k != campo and isinstance(v, Path)]
+            proteger(nomes(destino) if a.acao == "metanalise" else [destino], entradas,
+                     a.sobrescrever)
         if a.acao == "exemplo":
             return exemplo()
         if a.acao == "analisar":
@@ -82,7 +86,7 @@ def main(argv=None):
         elif a.acao == "gerar":
             gerar(a.modelo, a.resultados, a.docx)
         elif a.acao == "contar":
-            print(f"{contar(Document(a.docx))} palavras no corpo")
+            print(f"{contar(abrir_docx(a.docx))} palavras no corpo")
         elif a.acao == "conferir_manuscrito":
             return conferir(a.docx, a.resultados, a.modelo, a.revista)
         elif a.acao == "conferir":
@@ -100,9 +104,8 @@ def main(argv=None):
         elif a.acao == "retomar":
             cmd = a.comando[1:] if a.comando[:1] == ["--"] else a.comando
             return executar(a.pasta, cmd, a.tentativas, a.espera, a.prazo)
-    except (OSError, ValueError, csv.Error, BadZipFile, PackageNotFoundError,
-            XMLSyntaxError, KeyError) as erro:
-        print(f"Não foi possível concluir ({type(erro).__name__}): {erro}", file=sys.stderr)
+    except (OSError, ValueError, ArithmeticError, csv.Error, KeyError) as erro:
+        print(f"Não foi possível concluir. {explicar(erro)}", file=sys.stderr)
         return 2
     return 0
 

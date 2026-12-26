@@ -4,20 +4,27 @@ import re
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
+from .arquivos import ler_dicionarios
+
 
 def ler(arquivo, campos):
-    with Path(arquivo).open(encoding="utf-8-sig", newline="") as entrada:
-        leitor = csv.DictReader(entrada, strict=True)
-        if leitor.fieldnames != campos.split(","):
-            raise ValueError(f"Cabeçalho esperado em {Path(arquivo).name}: {campos}")
-        linhas = []
-        for linha in leitor:
-            if None in linha or not all((v or "").strip() for v in linha.values()):
-                raise ValueError(f"Campos ausentes ou extras na linha {leitor.line_num}.")
-            linhas.append({k: v.strip() for k, v in linha.items()})
-        if not linhas:
-            raise ValueError("CSV sem dados.")
-        return linhas
+    leitor = ler_dicionarios(arquivo, campos.split(","))
+    linhas = []
+    for linha in leitor:
+        if None in linha or not all((v or "").strip() for v in linha.values()):
+            raise ValueError(f"Campos ausentes ou extras na linha {leitor.line_num} "
+                             f"de {Path(arquivo).name}.")
+        linhas.append({k: v.strip() for k, v in linha.items()})
+    if not linhas:
+        raise ValueError(f"{Path(arquivo).name} sem dados.")
+    return linhas
+
+
+def gravar_csv(destino, linhas, codificacao="utf-8"):
+    destino = Path(destino)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    with destino.open("w", encoding=codificacao, newline="") as saida:
+        csv.writer(saida).writerows(linhas)
 
 
 def normalizar(texto):
@@ -34,7 +41,7 @@ def indexar(linhas, *campos):
     return indice
 
 
-def analisar(origem, destino):
+def contagens(origem):
     """Exercício fictício. Média das diferenças pareadas de contagens."""
     linhas = ler(origem, "estudo,aros_dobra,aros_plana,alvos_dobra,alvos_plana")
     indexar(linhas, "estudo")
@@ -42,16 +49,18 @@ def analisar(origem, destino):
     for linha in linhas:
         for item in totais:
             a, b = (linha[item + sufixo] for sufixo in ("_dobra", "_plana"))
-            if not (a.isdecimal() and b.isdecimal()):
-                raise ValueError("Use contagens inteiras não negativas.")
+            if not all(re.fullmatch("[0-9]{1,9}", v) for v in (a, b)):
+                raise ValueError("Use contagens inteiras não negativas, com até nove algarismos.")
             totais[item] += int(a) - int(b)
-    with Path(destino).open("w", encoding="utf-8", newline="") as saida:
-        gravar = csv.writer(saida)
-        gravar.writerow(["chave", "valor"])
-        gravar.writerow(["estudos", len(linhas)])
-        for item, soma in totais.items():
-            media = Decimal(soma) / len(linhas)
-            gravar.writerow([item, media.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)])
+    resultado = [["chave", "valor"], ["estudos", len(linhas)]]
+    for item, soma in totais.items():
+        media = Decimal(soma) / len(linhas)
+        resultado.append([item, media.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)])
+    return resultado
+
+
+def analisar(origem, destino):
+    gravar_csv(destino, contagens(origem))
 
 
 def numeros(arquivo):
@@ -73,19 +82,18 @@ def comparar(a, b, destino):
     esquerda, direita = respostas(a), respostas(b)
     pendentes = 0
     chaves = sorted(esquerda.keys() | direita.keys())
-    with Path(destino).open("w", encoding="utf-8-sig", newline="") as saida:
-        gravar = csv.writer(saida)
-        gravar.writerow(["estudo", "item", "A", "B", "evidencia_A", "evidencia_B",
-                         "situacao", "decisao_humana", "motivo"])
-        for chave in chaves:
-            x, y = esquerda.get(chave, {}), direita.get(chave, {})
-            ra, rb = x.get("resposta", ""), y.get("resposta", "")
-            if not x or not y:
-                situacao = "falta A" if not x else "falta B"
-            else:
-                situacao = "igual" if normalizar(ra) == normalizar(rb) else "diverge"
-            pendentes += situacao != "igual"
-            origem = x or y
-            gravar.writerow([origem["estudo"], origem["item"], ra, rb, x.get("evidencia", ""),
-                             y.get("evidencia", ""), situacao, "", ""])
+    linhas = [["estudo", "item", "A", "B", "evidencia_A", "evidencia_B",
+               "situacao", "decisao_humana", "motivo"]]
+    for chave in chaves:
+        x, y = esquerda.get(chave, {}), direita.get(chave, {})
+        ra, rb = x.get("resposta", ""), y.get("resposta", "")
+        if not x or not y:
+            situacao = "falta A" if not x else "falta B"
+        else:
+            situacao = "igual" if normalizar(ra) == normalizar(rb) else "diverge"
+        pendentes += situacao != "igual"
+        origem = x or y
+        linhas.append([origem["estudo"], origem["item"], ra, rb, x.get("evidencia", ""),
+                       y.get("evidencia", ""), situacao, "", ""])
+    gravar_csv(destino, linhas, "utf-8-sig")
     return len(chaves), pendentes
