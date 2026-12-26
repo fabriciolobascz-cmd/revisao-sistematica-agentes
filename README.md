@@ -26,7 +26,7 @@ Se o Windows só reconhecer `py`, use `py -3 -m venv .venv` na primeira linha. S
 
 ### macOS e Linux
 
-Ainda não testamos estes comandos no macOS nem no Linux.
+Os testes automáticos passam no macOS e no Linux. Ninguém seguiu estes passos à mão nesses sistemas ainda.
 
 ```sh
 python3 -m venv .venv
