@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 import subprocess
 
 import pytest
@@ -7,6 +8,8 @@ from docx import Document
 from revisao.privacidade import LOCAL, inspecionar, main, verificar
 
 
+@pytest.mark.skipif(not Path(".git").exists() or shutil.which("git") is None,
+                    reason="Requer Git e um clone.")
 def test_repositorio():
     assert not Path("termos.modelo.txt").read_bytes().strip()
     assert main([] if Path(LOCAL).exists() else ["--publico"]) == 0
@@ -43,6 +46,7 @@ def test_sem_lista_nao_passa(tmp_path):
     assert main(["--termos", str(vazio)]) == 2
 
 
+@pytest.mark.skipif(shutil.which("git") is None, reason="Requer Git.")
 def test_indice_diferente_do_arquivo(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     subprocess.run(["git", "init", "--quiet", "--template="], check=True)
@@ -59,6 +63,7 @@ def test_indice_diferente_do_arquivo(tmp_path, monkeypatch, capsys):
     assert privado not in resultado
     subprocess.run(["git", "add", "texto.md"], check=True)
     assert main([]) == 0
+
 
 def test_atribuicao_restrita():
     from revisao.privacidade import AUTORIA

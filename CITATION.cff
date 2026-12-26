@@ -6,6 +6,7 @@ authors:
   - given-names: Fabricio Correia
     family-names: Lobascz
 version: "0.2.0-beta"
+date-released: "2026-12-26"
 repository-code: "https://github.com/fabriciolobascz-cmd/revisao-sistematica-agentes"
 license: MIT
-# Textos sob CC BY 4.0, conforme LICENSE.
+# Textos sob CC BY 4.0, conforme LICENSE-TEXTOS.md.

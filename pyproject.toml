@@ -8,8 +8,9 @@ version = "0.2.0-beta"
 authors = [{name = "Fabricio Correia Lobascz"}]
 description = "Oficina local de conferência de manuscritos de revisão sistemática"
 requires-python = ">=3.11"
-dependencies = ["python-docx>=1.2,<2", "numpy>=1.26", "scipy>=1.11", "Pillow>=10.1"]
+dependencies = ["python-docx>=1.2,<2", "numpy>=1.26,<3", "scipy>=1.11,<2", "Pillow>=10.1,<14"]
 license = "MIT"
+license-files = ["LICENSE", "LICENSE-TEXTOS.md"]
 
 [project.optional-dependencies]
 teste = ["pytest>=8,<10"]

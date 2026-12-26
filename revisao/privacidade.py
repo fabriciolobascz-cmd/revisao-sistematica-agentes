@@ -8,11 +8,13 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree
 
+from .arquivos import usar_utf8
+
 LOCAL = "termos.local.txt"
 # Somente linhas completas de atribuição nos arquivos indicados.
 AUTORIA = {
-    "LICENSE": ("Copyright (c) 2026 Fabricio Correia Lobascz",
-                "Atribuição dos textos a Fabricio Correia Lobascz."),
+    "LICENSE": ("Copyright (c) 2026 Fabricio Correia Lobascz",),
+    "LICENSE-TEXTOS.md": ("Atribuição dos textos a Fabricio Correia Lobascz.",),
     "CITATION.cff": ("  - given-names: Fabricio Correia",
                      'repository-code: "https://github.com/fabriciolobascz-cmd/revisao-sistematica-agentes"'),
     "pyproject.toml": ('authors = [{name = "Fabricio Correia Lobascz"}]',),
@@ -25,7 +27,7 @@ PADROES = {
     "identificador pessoal": r"\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{3}[\dx]\b",
     "perfil local": r"(?:\b[a-z]:[\\/]+|[\\/]+(?:home|users)[\\/]+|file:/{2}|%(?:userprofile|appdata)%)",
     "registro": r"\b(?:crd\d{6,}|nct\d{8}|isrctn\d{8}|10\.\d{4,9}/\S+)",
-    "conta": r"(?<!\w)@(?!pytest\.(?:mark\.|fixture\b))[a-z][\w.-]{2,}",
+    "conta": r"(?<!\w)@(?!dataclass\b|pytest\.(?:mark\.|fixture\b))[a-z][\w.-]{2,}",
 }
 
 
@@ -119,6 +121,7 @@ def main(argv=None):
     grupo.add_argument("--termos", type=Path, default=Path(LOCAL))
     parser.add_argument("extras", type=Path, nargs="*", help="Saídas ignoradas a verificar")
     args = parser.parse_args(argv)
+    usar_utf8()
     try:
         lista = set() if args.publico else termos(args.termos)
         arquivos = list(inventario())
