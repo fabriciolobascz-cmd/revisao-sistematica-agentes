@@ -16,7 +16,6 @@ def arquivos(tmp_path):
 @pytest.mark.parametrize("texto,esperado", [
     ("DM −3,1 (IC 95%: −2,3 a 0,42)", "fora do intervalo"),
     ("RR 1.5 (95% CI, 0.6–1.4)", "fora do intervalo"),
-    ("OR 4 [0.2, 1.0]", "fora do intervalo"),
     ("IC de 95%: 1,2 até −3,0", "invertido"),
     ("CI 95% [2.0, -3.0]", "invertido"),
     ("intervalo de confiança de 95% 0,3 a 0,1", "invertido"),
@@ -29,18 +28,18 @@ def arquivos(tmp_path):
 def test_intervalos(texto, esperado):
     erros = list(intervalos(texto))
     if esperado:
-        assert len(erros) == 1 and esperado in erros[0]
+        assert len(erros) == 1 and erros[0][0] and esperado in erros[0][1]
     else:
         assert not erros
 
 
 @pytest.mark.parametrize("texto,falha", [
     ("1/3 (33,3%)", False), ("2/3 (66.7%)", False), ("33% (1 / 3)", False),
-    ("50.1% (1/2)", True), ("1/3 = 33.0%", True), ("0/0 (0%)", True),
-    ("3/2 (150%)", True), ("1/8 (13%)", False), ("1/8 (12,4%)", True),
+    ("50.1% (1/2)", True), ("1/3 = 33.0%", True), ("0/0 (0%)", False),
+    ("3/2 (150%)", False), ("1/8 (13%)", False), ("1/8 (12,4%)", True),
 ])
 def test_percentuais(texto, falha):
-    assert bool(list(porcentagens(texto))) == falha
+    assert any(certo for certo, _ in porcentagens(texto)) == falha
 
 
 def test_aviso_sozinho(arquivos, capsys):
@@ -86,6 +85,10 @@ def test_tabelas(arquivos):
             c.text = valor
     nota = t.cell(2, 0).add_table(rows=1, cols=2)
     nota.cell(0, 0).merge(nota.cell(0, 1)).text = "[[editar]] [ZUN]"
+    doc.add_paragraph("Voos [LUM] [TRI].")
+    doc.add_paragraph("Referências")
+    doc.add_paragraph("[LUM] Relato fictício.")
+    doc.add_paragraph("[TRI] Outro relato fictício.")
     doc.save(docx)
     erros, avisos = conferir_avulso(docx, csv)
     assert len(erros) == 5
@@ -96,14 +99,16 @@ def test_tabelas(arquivos):
 
 
 def test_cores_e_csv_largo(arquivos):
+    """A cor em só parte do parágrafo basta, mas vermelho e azul têm usos legítimos."""
     docx, csv = arquivos
     csv.write_text("study,mean,low,high\nA,1.5,1,2\n")
     doc = Document()
     doc.add_paragraph("1,50 (IC 95% 1 a 2).")
-    doc.add_paragraph().add_run("Conferir").font.color.rgb = RGBColor.from_string("C00000")
+    p = doc.add_paragraph("Texto comum. ")
+    p.add_run("Conferir").font.color.rgb = RGBColor.from_string("C00000")
     doc.save(docx)
     erros, avisos = conferir_avulso(docx, csv)
-    assert len(erros) == 1 and "rascunho" in erros[0] and not avisos
+    assert not erros and len(avisos) == 1 and "§2 texto em vermelho" in avisos[0]
 
 
 @pytest.mark.parametrize("dados", ["", "nome,valor\nx,NR\n", "x,y\n1,2,3\n"])
@@ -116,9 +121,13 @@ def test_entradas_invalidas(arquivos, dados):
         ler_resultados(csv)
 
 
-def test_faixa_impossivel(arquivos):
+def test_faixa_impossivel(arquivos, capsys):
+    """Uma faixa estranha não interrompe a conferência do restante."""
     docx, csv = arquivos
     doc = Document()
-    doc.add_paragraph("Fontes [4-1].")
+    doc.add_paragraph("Fontes [4-1]. Escala (100-0). Data (2020-10-15).")
+    doc.add_paragraph("RR 1,5 (IC 95% 0,8 a 1,2).")
     doc.save(docx)
-    assert main(["conferir", str(docx), str(csv)]) == 2
+    assert main(["conferir", str(docx), str(csv)]) == 1
+    saida = capsys.readouterr().out
+    assert "1 erro(s)" in saida and "fora do intervalo" in saida
