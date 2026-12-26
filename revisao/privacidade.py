@@ -11,6 +11,7 @@ from xml.etree import ElementTree
 from .arquivos import usar_utf8
 
 LOCAL = "termos.local.txt"
+IMAGENS = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".tif", ".tiff", ".emf", ".wmf")
 # Somente linhas completas de atribuição nos arquivos indicados.
 AUTORIA = {
     "LICENSE": ("Copyright (c) 2026 Fabricio Correia Lobascz",),
@@ -68,7 +69,11 @@ def inspecionar(nome, dados, lista):
         with zipfile.ZipFile(io.BytesIO(dados)) as doc:
             for parte in doc.namelist():
                 problemas.update(verificar(parte, lista))
-                if parte.endswith((".xml", ".rels")):
+                if parte.endswith("/") or parte.lower().endswith(IMAGENS):
+                    continue
+                if not parte.lower().endswith((".xml", ".rels")):
+                    problemas.add("binário não inspecionado")
+                else:
                     xml = doc.read(parte)
                     raiz = ElementTree.fromstring(xml)
                     problemas.update(verificar(xml.decode("utf-8"), lista))

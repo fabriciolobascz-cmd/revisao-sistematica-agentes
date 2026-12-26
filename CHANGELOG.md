@@ -1,5 +1,26 @@
 # Histórico de alterações
 
+## 0.3.0-beta (26/12/2026)
+
+Novidades
+
+- O programa ganhou uma janela, com o comando `janela`. Quem usa Windows pode baixar o `ConferirArtigo-Windows.zip` na página de versões, sem instalar o Python.
+- A planilha CSV passou a ser opcional em `conferir`. Sem ela, só fica de fora a procura dos números do texto nos resultados.
+- `--salvar achados.txt` grava a lista de achados num arquivo que abre certo no Bloco de Notas. O `>` do PowerShell 5.1 pode estragar os acentos.
+- Contas novas. Saem como ERRO `valor de p = 1,2` e linhas de tabela em que os grupos não somam o total. Saem como AVISO p que contradiz o IC 95%, estimativa longe do centro do IC, `p = 1,2`, `70 de 60 participantes`, `p = 0,000`, porcentagem que não corresponde ao `n = 200` do cabeçalho, `Dos 120 participantes, 45 (47,5%)` e número do resumo que não aparece no texto.
+- Reconhece mais diferenças em palavras, como `redução de 4,2 m (IC 95% ...)` e `0.8 cm taller at 12 months (95% CI ...)`.
+- As mensagens de rascunho mostram o trecho. Os avisos de cor e de números fora do CSV ficaram agrupados.
+
+Correções
+
+- Menos alarmes e omissões com `XX` em códigos, séculos, volumes, cromossomos e casas decimais, como `69,XX`.
+- `conferir_manuscrito` aprovava documentos com notas, cabeçalho, campos ou equações que ele não lê. Agora recusa.
+- `comparar` grava como texto as respostas que o Excel executaria como fórmula.
+- `retomar` encerra também os processos filhos no fim do prazo, recusa uma pasta usada com outro comando e avisa se o registro estiver danificado.
+- A busca de privacidade ignorava partes internas do DOCX com extensão em maiúsculas ou binárias. Agora lê ou acusa.
+- Efeitos entre −0,005 e zero apareciam como `-0,00` nas tabelas e no gráfico.
+- Documentos com milhares de estilos encadeados não travam mais. Linhas vazias no fim do CSV são ignoradas.
+
 ## 0.2.1-beta (26/12/2026)
 
 - `conferir` passou a comparar com o IC as diferenças escritas em palavras, como `1,5 m a mais (IC 95% 0,8 a 1,2)`, `2 dias menor` e `3 points higher`. Aceita `1,5 m a menos` com limites negativos. Se houver texto como "que o controle" antes do IC, ou se a diferença estiver em porcentagem, o achado sai como AVISO.

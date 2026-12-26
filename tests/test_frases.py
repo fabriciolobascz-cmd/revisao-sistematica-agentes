@@ -2,7 +2,9 @@
 import pytest
 from docx import Document
 
-from revisao.avulso import conferir_avulso, normalizar, rascunho
+from revisao.avulso import conferir_avulso
+from revisao.numeros import normalizar
+from revisao.rascunho import marca
 
 CORRETAS_PT = """
 RR 1,0 (IC 95% 0,8 a 1,2).
@@ -343,7 +345,6 @@ Indivíduos XX e XY foram comparados.
 XX patients and XY patients were compared.
 O capítulo XX trata do tema.
 Ver anexo XX.
-Tabela XX traz os dados.
 Li X.X. e Wang X.X. Papel. 2019.
 A síndrome do triplo X foi excluída.
 O tamanho XXL não foi usado.
@@ -394,6 +395,7 @@ Houve XX eventos no grupo B.
 
 XX_DUVIDA = """
 O vento foi medido em XX pistas.
+Tabela XX traz os dados.
 XX
 Os dados de XX foram perdidos.
 Foram usadas XX folhas de papel.
@@ -410,7 +412,7 @@ Coleta entre XX e março.
 @pytest.mark.parametrize("esperado,frase", [
     (e, f) for e, frases in ((None, XX_CERTO), (True, XX_FALTA), (False, XX_DUVIDA)) for f in frases])
 def test_xx(esperado, frase):
-    assert rascunho(normalizar(frase), False) is esperado
+    assert marca(normalizar(frase))[0] is esperado
 
 
 def test_xx_no_documento(pasta):

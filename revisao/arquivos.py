@@ -47,6 +47,21 @@ def ler_dicionarios(caminho, campos):
     return leitor
 
 
+def partes_xml(pacote):
+    """O conteúdo declarado vale mais que a extensão do arquivo interno."""
+    from docx.oxml.parser import parse_xml
+
+    info = pacote.getinfo("[Content_Types].xml")
+    if info.file_size > 1_000_000:
+        raise ValueError("Lista de partes grande demais.")
+    raiz = parse_xml(pacote.read(info))
+    tipos = [(e.get("PartName") or "", e.get("Extension") or "") for e in raiz
+             if (e.get("ContentType") or "").endswith("xml")]
+    extensoes = tuple("." + ext.lower() for _, ext in tipos if ext)
+    return {nome.lstrip("/").lower() for nome, _ in tipos if nome} | {
+        p.filename.lower() for p in pacote.infolist() if extensoes and p.filename.lower().endswith(extensoes)}
+
+
 def abrir_docx(caminho):
     """Converta qualquer defeito do pacote numa única mensagem."""
     from docx import Document
@@ -55,23 +70,30 @@ def abrir_docx(caminho):
 
     from .leitor import raizes_notas
 
-    caminho = Path(caminho)
+    caminho, notas = Path(caminho), {}
+    corpo_lido = False
     with caminho.open("rb"):  # Falta de arquivo ou de acesso tem mensagem própria.
         pass
     try:
         with zipfile.ZipFile(caminho) as pacote:
             partes = pacote.infolist()
-        xml = sum(p.file_size for p in partes if p.filename.lower().endswith((".xml", ".rels")))
+            declaradas = partes_xml(pacote)
+        xml = sum(p.file_size for p in partes if p.filename.lower().endswith((".xml", ".rels"))
+                  or p.filename.lower() in declaradas)
         grande = xml > LIMITE_XML or sum(p.file_size for p in partes) > LIMITE_TOTAL
         doc = None if grande else Document(str(caminho))
-        raizes = [] if grande else [doc.element.body, *raizes_notas(doc).values()]
+        corpo_lido = not grande and doc.element.body is not None
+        notas = {} if grande else raizes_notas(doc)
+        raizes = [] if grande else [doc.element.body, *notas.values()]
         grande = grande or sum(len(t.text or "") for raiz in raizes for t in raiz.iter(
             "{*}t")) > LIMITE_TEXTO
         spans = [] if grande else [v for raiz in raizes for g in raiz.iter("{*}gridSpan")
                                    for nome, v in g.items() if nome.endswith("}val")]
     except (zipfile.BadZipFile, zlib.error, OpcError, LxmlError, NotImplementedError, RuntimeError,
             AttributeError, LookupError, EOFError, OSError, ValueError, TypeError):
-        raise ValueError(f"{caminho.name} não é um DOCX válido ou está danificado. Abra no Word e "
+        onde = "tem as notas de rodapé ou de fim danificadas" if corpo_lido and not notas \
+            else "não é um DOCX válido ou está danificado"
+        raise ValueError(f"{caminho.name} {onde}. Abra no Word e "
                          "salve uma cópia no formato .docx, sem senha.") from None
     if grande:
         raise ValueError(f"{caminho.name} passa do tamanho aceito depois de descompactado. "
@@ -114,6 +136,8 @@ def proteger(saidas, entradas=(), sobrescrever=False):
 
 
 def explicar(erro):
+    if isinstance(erro, FileNotFoundError) and not erro.filename:
+        return "O programa pedido não foi encontrado. Confira o comando depois de --."
     if isinstance(erro, FileNotFoundError):
         return (f"Arquivo ou pasta não encontrado: {erro.filename}. "
                 "Confira o nome e se o terminal está na pasta certa.")

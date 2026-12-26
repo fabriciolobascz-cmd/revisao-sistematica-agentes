@@ -10,7 +10,7 @@ No primeiro exercício fictício, cada pista tem o mesmo peso porque a pergunta 
 
 Durante a busca, preserve as consultas e exportações originais. Registre duplicatas, motivos de exclusão e dúvidas na elegibilidade. Peça a dois avaliadores que preencham separadamente uma linha por estudo e item previsto. Compare as respostas e verifique também se ficaram itens ausentes nos dois arquivos. Registre a decisão sobre cada divergência antes de fechar a extração. Guarde a avaliação de risco de viés e o plano de síntese junto da versão dos dados que os fundamenta.
 
-## Cálculos da versão 0.2.0-beta
+## Cálculos do exemplo
 
 Nos comandos desta página, troque cada `python` pelo executável do ambiente virtual, `.\.venv\Scripts\python.exe` no Windows ou `.venv/bin/python` no macOS e no Linux.
 
@@ -53,13 +53,21 @@ Sem modelo, `conferir` lê parágrafos, tabelas, caixas de texto e controles de 
 | Colunas de tabela | `RR (IC 95%)` com `1,5 (0,8 a 1,2)`, `Estimativa` ao lado de `IC 95%`, `n/N` ao lado de `%` | O cabeçalho não diz qual é a medida |
 | Citação sem referência | `[9]`, `[2–4]`, `[LUM]` e `Souza et al. (2021)` ausentes da lista | `(9)`, `(Souza, 2021)`, `[9]` no meio da frase ou lista com linhas não reconhecidas |
 | Referência sem citação | Entrada com número ou sigla nunca citada | Entrada por autor e ano, documento com notas de rodapé, título Bibliografia |
+| Valor de p | `valor de p = 1,2` | `p = 0,000`, `p = 1,2`, ou p que contradiz o IC 95% de uma medida nomeada |
+| Soma dos grupos na tabela | `20 (38,5%)`, `25 (52,1%)` e total `47 (47,0%)`, se os n do cabeçalho somam o total | Células sem o sinal de porcentagem |
+| Contagem e total | | `70 de 60 participantes`, `Dos 120 participantes, 45 (47,5%)`, célula que não corresponde ao `n = 200` do cabeçalho |
+| Centro do IC | | `RR 2,40 (IC 95% 1,20 a 2,70)`, com a estimativa longe do meio do intervalo |
+| Resumo e texto | | Número com casa decimal ou porcentagem que só aparece no resumo |
+| Revisões e comentários | Controle de alterações ou comentário ainda aberto | |
 | Marcas de rascunho | `[[rever]]`, `[inserir valor]`, `TODO:`, `???`, `XXX pacientes`, `XX%`, `n = XX`, `X,X` | `XX pistas`, texto em vermelho ou azul, `None`, `placeholder`, `(completar)` |
 
 A porcentagem pode diferir da fração em até meia unidade da última casa. Uma data escrita como `3/10` e seguida de uma porcentagem entre parênteses pode ser tomada por contagem. O aviso de número ausente compara valores sem distinguir unidade, sinal de porcentagem ou zeros finais.
 
 Separe a bibliografia com o título Referências ou References. O título pode ter número. A lista pode usar `[1]`, `1.`, `(1)`, `[LUM]`, a numeração automática do Word ou autor e ano. Ela termina em outro título, numa tabela ou numa legenda, e o que vem depois é conferido normalmente. Citações por autor são ligadas à entrada que contém o sobrenome e o ano. Sem uma lista reconhecida, sai um único aviso.
 
-O programa lê as notas de rodapé e de fim que têm chamada no texto e conta as notas pela ordem das chamadas. Se a numeração do Word recomeçar a cada página ou seção, o número do achado será diferente. Quando a nota traz uma referência completa, com ano e páginas ou DOI, os números dela não são procurados no CSV. O programa não lê o cabeçalho e o rodapé das páginas, equações nem imagens, e não reconhece realce amarelo. Frases divididas entre parágrafos exigem revisão humana. Ele recusa arquivos com mais de 3 milhões de caracteres, 30 MB de XML ou 500 MB no total depois de descompactados. Para guardar a lista de achados, acrescente `> achados.txt` ao comando. O arquivo sai em UTF-8.
+O programa lê as notas de rodapé e de fim que têm chamada no texto e conta as notas pela ordem das chamadas. Se a numeração do Word recomeçar a cada página ou seção, o número do achado será diferente. Quando a nota traz uma referência completa, com ano e páginas ou DOI, os números dela não são procurados no CSV. O programa não lê o cabeçalho e o rodapé das páginas, equações nem imagens. O texto com realce sai como aviso, como o colorido. Frases divididas entre parágrafos exigem revisão humana. Ele recusa arquivos com mais de 3 milhões de caracteres, 30 MB de XML ou 500 MB no total depois de descompactados. Para guardar a lista de achados, acrescente `--salvar achados.txt` ao comando.
+
+Nos achados, `§` indica a posição do parágrafo no documento, contando títulos e linhas vazias. Nas razões, o centro do IC é calculado na escala logarítmica. Intervalos exatos, por bootstrap ou por perfil podem ser assimétricos sem erro. O valor de p também pode vir de um teste diferente do que gerou o IC. Por isso essas duas contas nunca geram ERRO.
 
 ## Entrega de arquivos por papel
 

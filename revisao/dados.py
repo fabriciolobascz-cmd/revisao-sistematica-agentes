@@ -11,6 +11,8 @@ def ler(arquivo, campos):
     leitor = ler_dicionarios(arquivo, campos.split(","))
     linhas = []
     for linha in leitor:
+        if None not in linha and not any((v or "").strip() for v in linha.values()):
+            continue  # O Excel costuma deixar linhas vazias no fim.
         if None in linha or not all((v or "").strip() for v in linha.values()):
             raise ValueError(f"Campos ausentes ou extras na linha {leitor.line_num} "
                              f"de {Path(arquivo).name}.")
@@ -36,7 +38,7 @@ def indexar(linhas, *campos):
     for linha in linhas:
         chave = tuple(normalizar(linha[c]) for c in campos)
         if chave in indice:
-            raise ValueError(f"Chave repetida em {', '.join(campos)}.")
+            raise ValueError(f"Chave repetida em {', '.join(campos)}: {' | '.join(linha[c] for c in campos)}.")
         indice[chave] = linha
     return indice
 
@@ -75,6 +77,13 @@ def numeros(arquivo):
     return valores
 
 
+def sem_formula(texto):
+    """O Excel executa células que começam com = ou @. O apóstrofo mantém o texto."""
+    formula = texto[:1] in ("=", "@", "\t", "\r") or (
+        texto[:1] in ("+", "-") and not re.fullmatch(r"[+-]\s?[\d.,]+\s*%?(?:\s*(?:a|to|;|,)\s*[+-]?[\d.,]+)?", texto))
+    return "'" + texto if formula else texto
+
+
 def comparar(a, b, destino):
     def respostas(arquivo):
         return indexar(ler(arquivo, "estudo,item,resposta,evidencia"), "estudo", "item")
@@ -93,7 +102,7 @@ def comparar(a, b, destino):
             situacao = "igual" if normalizar(ra) == normalizar(rb) else "diverge"
         pendentes += situacao != "igual"
         origem = x or y
-        linhas.append([origem["estudo"], origem["item"], ra, rb, x.get("evidencia", ""),
-                       y.get("evidencia", ""), situacao, "", ""])
+        linhas.append([*map(sem_formula, (origem["estudo"], origem["item"], ra, rb, x.get("evidencia", ""),
+                                          y.get("evidencia", ""))), situacao, "", ""])
     gravar_csv(destino, linhas, "utf-8-sig")
     return len(chaves), pendentes

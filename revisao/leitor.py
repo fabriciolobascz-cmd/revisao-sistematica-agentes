@@ -22,7 +22,7 @@ class Bloco:
     interno: bool  # Dentro de tabela ou caixa de texto.
     titulo: bool = False
     numero: str = ""  # Número da lista automática do Word.
-    colorido: bool = False
+    colorido: str = ""  # Descrição da cor ou do realce.
     nota: bool = False  # Nota de rodapé ou de fim.
 
 
@@ -80,7 +80,7 @@ class Estilos:
 
     def __init__(self, doc):
         self.estilos = {e.get(qn("w:styleId")): e for e in doc.styles.element.iter(qn("w:style"))}
-        self.numeros, self.niveis, self.contagem = {}, {}, Counter()
+        self.numeros, self.niveis, self.contagem, self.cadeias = {}, {}, Counter(), {}
         for rel in doc.part.rels.values():
             if rel.reltype.endswith("/numbering") and not rel.is_external:
                 raiz = getattr(rel.target_part, "element", None)
@@ -89,16 +89,21 @@ class Estilos:
                     self.niveis = {n.get(qn("w:abstractNumId")): n
                                    for n in raiz.iter(qn("w:abstractNum"))}
 
+    def herdados(self, estilo):
+        """Um estilo pode partir de outro. O Word aceita poucos níveis."""
+        if estilo not in self.cadeias:
+            nivel, lista, vistos = estilo, [], set()
+            while nivel in self.estilos and nivel not in vistos and len(lista) < 50:
+                vistos.add(nivel)
+                elemento = self.estilos[nivel]
+                lista.append(((atributo(elemento, "name") or "").casefold(), elemento.find(qn("w:pPr"))))
+                nivel = atributo(elemento, "basedOn")
+            self.cadeias[estilo] = lista
+        return self.cadeias[estilo]
+
     def cadeia(self, p):
         ppr = p.find(qn("w:pPr"))
-        if ppr is not None:
-            yield "", ppr
-        estilo, vistos = atributo(ppr, "pStyle"), set()
-        while estilo in self.estilos and estilo not in vistos:
-            vistos.add(estilo)
-            elemento = self.estilos[estilo]
-            yield (atributo(elemento, "name") or "").casefold(), elemento.find(qn("w:pPr"))
-            estilo = atributo(elemento, "basedOn")
+        return ([("", ppr)] if ppr is not None else []) + self.herdados(atributo(ppr, "pStyle"))
 
     def titulo(self, p):
         return any(nome.startswith(("heading", "título")) or nome == "title"
@@ -125,13 +130,16 @@ class Estilos:
 
 
 def colorido(p):
-    """Links azuis são comuns e não contam como marca."""
+    """Descreva a cor ou o realce. Links azuis são comuns e não contam como marca."""
     for run in p.iter(qn("w:r")):
-        if (atributo(run, "rPr/color") or "").upper() in CORES and any(
-                (t.text or "").strip() for t in run.iter(qn("w:t"))) and not any(
+        if not any((t.text or "").strip() for t in run.iter(qn("w:t"))):
+            continue
+        if (atributo(run, "rPr/highlight") or "none") not in ("none", "white"):
+            return "com realce"
+        if (atributo(run, "rPr/color") or "").upper() in CORES and not any(
                 a.tag == qn("w:hyperlink") for a in run.iterancestors()):
-            return True
-    return False
+            return "em vermelho ou azul"
+    return ""
 
 
 def inteiro(valor, padrao):
@@ -156,7 +164,7 @@ def notas_citadas(doc):
     for tipo, nome in NOTAS.items():
         existentes = {n.get(qn("w:id")): n for n in raizes[tipo].iter(qn("w:" + tipo))} \
             if tipo in raizes else {}
-        vistas, numero = set(), 0
+        vistas, numero, simbolos = set(), 0, 0
         for marca in doc.element.body.iter(qn(f"w:{tipo}Reference")):
             chave = marca.get(qn("w:id"))
             if chave in vistas or any(a.tag in (qn("w:del"), qn("w:moveFrom")) or a.tag.endswith(
@@ -164,7 +172,8 @@ def notas_citadas(doc):
                 continue
             vistas.add(chave)
             if marca.get(qn("w:customMarkFollows")) in ("1", "true", "on"):
-                local = f"{nome} com símbolo próprio"  # O Word não numera esta nota.
+                simbolos += 1  # O Word não numera esta nota.
+                local = f"{nome} com símbolo próprio" + (f" ({simbolos}ª)" if simbolos > 1 else "")
             else:
                 numero += 1
                 local = f"{nome} {numero}"
@@ -176,21 +185,21 @@ def ler_blocos(doc):
     estilos = Estilos(doc)
 
     def percorrer(elemento, prefixo, interno):
-        i = 0
+        i = tabelas = 0
         for bloco in filhos(elemento):
             if bloco.tag == qn("w:p"):
                 i += 1
                 titulo = estilos.titulo(bloco)
                 yield Bloco(f"{prefixo}§{i}", texto_de(bloco), interno, titulo,
-                            estilos.numero(bloco), not titulo and colorido(bloco))
+                            estilos.numero(bloco), "" if titulo else colorido(bloco))
                 for caixa in bloco.iter(qn("w:txbxContent")):
                     acima = [a.tag for a in caixa.iterancestors()]
                     dono = next(a for a in caixa.iterancestors() if a.tag == qn("w:p"))
                     if dono is bloco and not any(t.endswith("}Fallback") for t in acima):
                         yield from percorrer(caixa, f"{prefixo}§{i}, caixa de texto, ", True)
             elif bloco.tag == qn("w:tbl"):
-                i += 1
-                tabela, celulas = Tabela(f"{prefixo}tabela {i}"), []
+                tabelas += 1
+                tabela, celulas = Tabela(f"{prefixo}tabela {tabelas}"), []
                 linhas = (f for f in filhos(bloco) if f.tag == qn("w:tr"))
                 for j, linha in enumerate(linhas, 1):
                     coluna, campos = 1 + inteiro(atributo(linha, "trPr/gridBefore"), 0), []

@@ -1,6 +1,14 @@
-# Estado da versão 0.2.1-beta
+# Estado da versão 0.3.0-beta
 
-A 0.2.1 muda só o comando `conferir`: ele lê notas de rodapé e diferenças escritas em palavras, como "1,5 m a mais", e acusa `XX` no lugar de um número. Os cálculos e os demais resultados abaixo são da 0.2.0.
+A 0.3.0 mexe no comando `conferir`, na janela nova e nas proteções dos outros comandos. No Windows, com Python 3.13, a suíte tem 1.092 testes e todos passaram. Os cálculos da metanálise não mudaram, exceto pelo `-0,00`, que agora aparece como `0,00`.
+
+Um revisor simulado escreveu 60 trechos corretos e 40 com erro, sem ler as regras antes. Na 0.2.1, nenhum trecho correto recebeu ERRO, e dos 40 errados 22 receberam ERRO, 10 AVISO e 8 passaram. As regras foram ajustadas depois disso. Na 0.3.0, os 60 corretos não recebem nenhum achado, 1 dos errados ainda passa e os outros recebem ERRO ou AVISO. Como o ajuste usou esses mesmos trechos, o resultado não estima o desempenho em textos novos.
+
+Um segundo revisor simulado escreveu 80 trechos corretos e 40 com erro antes de ler as regras novas. Nenhum dos corretos recebeu ERRO. Dos errados, 12 receberam ERRO, 14 AVISO e 14 passaram. Depois de ler o código, ele montou 20 trechos corretos para confundir o programa, e 14 receberam ERRO. Corrigimos esses casos. Ainda passam, por exemplo, eduziu o risco em 38% (RR 0,72), p de tendência maior que 1 e um valor de p que contradiz o IC em colunas separadas de uma tabela.
+
+As seções abaixo descrevem medições da 0.2.0.
+
+## Instalação da 0.2.0
 
 Em 26/12/2026, testamos o pacote no Windows em duas cópias extraídas de um ZIP, sem a pasta do Git. Cada cópia recebeu um ambiente virtual novo e a instalação com `python -m pip install ".[teste]"`. Rodamos o Python em modo isolado (`-I`) e conferimos que o módulo veio da instalação. O `pip check` não encontrou dependências quebradas.
 
@@ -30,7 +38,7 @@ Inspecionamos uma página do exemplo renderizada pelo Microsoft Word no Windows.
 
 Usamos três conjuntos de frases fictícias em português e inglês. Os padrões foram ajustados depois de cada rodada, por isso os resultados finais não estimam o desempenho em textos novos.
 
-| Conjunto | Antes das correções | Versão atual |
+| Conjunto | Antes das correções | Versão 0.2.0 |
 | --- | --- | --- |
 | 55 frases com erro | 37 receberam ERRO | 46 receberam ERRO |
 | 37 frases corretas | 21 receberam ERRO | nenhuma recebeu ERRO |
@@ -58,4 +66,4 @@ Com zero em um braço, o metafor emitiu avisos sobre estimativas individuais inf
 
 A comparação cobre esses dados fictícios e as convenções descritas no [método](METODO.md). Não avalia outros estimadores, estudos com braços compartilhados, medidas pareadas ou a adequação de uma síntese a uma pergunta clínica. A busca numérica do REML pode perder máximos em casos extremos.
 
-Em 26/12/2026, os 729 testes e o exemplo passaram no GitHub Actions em Windows, macOS e Linux, com Python 3.11 e 3.13. Não comparamos contagens com as regras de uma revista real nem ensaiamos a rodada completa com agentes independentes. O conferente avulso pode errar a interpretação de citações e números. Testamos o arquivo aberto em outro programa só por simulação, sem o Word. A equipe precisa rever achados, arquivos e histórico antes de distribuir a versão.
+Os testes e o exemplo rodam no GitHub Actions a cada mudança, em Windows, macOS e Linux, com Python 3.11 e 3.13. O resultado está na aba Actions. Não comparamos contagens com as regras de uma revista real nem ensaiamos a rodada completa com agentes independentes. O conferente avulso pode errar a interpretação de citações e números. Testamos o arquivo aberto em outro programa só por simulação, sem o Word. A equipe precisa rever achados, arquivos e histórico antes de distribuir a versão.

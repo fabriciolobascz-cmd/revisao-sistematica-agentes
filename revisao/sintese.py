@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from .dados import contagens as ler_contagens, gravar_csv
-from .floresta import floresta
+from .floresta import duas_casas, floresta
 from .metanalise import analisar_meta
 
 
@@ -22,7 +22,7 @@ def exportar(arquivo, destino, contagens=None):
         raise ValueError("Sem dados para a figura. Escolha uma pasta sem figuras antigas.")
     linhas = [*ler_contagens(contagens), ["nivel", "95%"]] if contagens else [["chave", "valor"]]
     for chave, valor in valores.items():
-        formato = str(valor) if chave.startswith("k_") else f"{valor:.2f}"
+        formato = str(valor) if chave.startswith("k_") else duas_casas(valor)
         linhas.append([chave, formato + ("%" if chave == "i_quadrado" else "")])
     # Faça todos os cálculos antes de gravar o primeiro arquivo.
     desenho, imagem = floresta(estudos, valores) if estudos else ("", None)
@@ -30,5 +30,5 @@ def exportar(arquivo, destino, contagens=None):
     rel.write_text(texto, encoding="utf-8")
     if estudos:
         imagem.save(png)
-        svg.write_text(desenho + "\n", encoding="utf-8")
+        svg.write_text(desenho + "\n", encoding="utf-8", newline="\n")
     return texto

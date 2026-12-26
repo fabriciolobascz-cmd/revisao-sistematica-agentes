@@ -215,7 +215,9 @@ def test_configuracao_do_projeto():
     licenca = Path("LICENSE").read_text(encoding="utf-8")
     assert licenca.startswith("MIT License") and licenca.rstrip().endswith("SOFTWARE.")
     assert "CC BY" in Path("LICENSE-TEXTOS.md").read_text(encoding="utf-8")
-    assert 'date-released: "2026-12-26"' in Path("CITATION.cff").read_text(encoding="utf-8")
+    citacao = Path("CITATION.cff").read_text(encoding="utf-8")
+    assert f'version: "{projeto["project"]["version"]}"' in citacao
+    assert re.search(r'^date-released: "20\d\d-\d\d-\d\d"$', citacao, re.M)
     ignorados = Path(".gitignore").read_text(encoding="utf-8").splitlines()
     assert {"/*.csv", "*.xlsx"} <= set(ignorados)
     for papel in "ab":

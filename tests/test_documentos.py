@@ -184,7 +184,7 @@ def test_erros_nas_notas(conferir, tipo, nome):
     erros, avisos = conferir(com_notas(montar(), [
         "Sem problema: 3/10 (30%).", "RR 1,5 (IC 95% 0,8 a 1,2).", "Faltam XX% dos dados.", "Ver relato [7]."], tipo))
     assert erros == [f"{nome} 2, §1 estimativa 1,5 fora do intervalo (0,8 a 1,2).",
-                     f"{nome} 3, §1 marca de rascunho.", f"{nome} 4, §1 citação sem referência [7]."]
+                     f'{nome} 3, §1 marca de rascunho em "Faltam XX% dos dados.".', f"{nome} 4, §1 citação sem referência [7]."]
     assert not any("lida" in a for a in avisos)
 
 
@@ -219,12 +219,12 @@ def test_tabela_e_revisao_na_nota(conferir):
 
 def test_ordem_simbolo_e_nota_sem_chamada(conferir):
     doc = com_notas(montar(), ["XX%"], marca='w:customMarkFollows="1"')
-    assert conferir(doc)[0] == ["nota de rodapé com símbolo próprio, §1 marca de rascunho."]
+    assert conferir(doc)[0] == ['nota de rodapé com símbolo próprio, §1 marca de rascunho em "XX%".']
     doc = com_notas(montar(), ["Primeira.", "XX%"])
     chamadas = [r for r in doc.paragraphs[1]._p.iter(f"{{{doc.element.nsmap['w']}}}footnoteReference")]
     chamadas[0].set(f"{{{doc.element.nsmap['w']}}}id", "2")
     chamadas[1].getparent().remove(chamadas[1])
-    assert conferir(doc)[0] == ["nota de rodapé 1, §1 marca de rascunho."]
+    assert conferir(doc)[0] == ['nota de rodapé 1, §1 marca de rascunho em "XX%".']
 
 
 def test_nota_ausente(conferir):
@@ -238,5 +238,5 @@ def test_notas_danificadas(conferir):
     doc = com_notas(montar(), ["Nota."])
     parte = next(r.target_part for r in doc.part.rels.values() if r.reltype.endswith("/footnotes"))
     parte._blob = parte.blob[:-20]
-    with pytest.raises(ValueError, match="danificado"):
+    with pytest.raises(ValueError, match="notas de rodapé ou de fim danificadas"):
         conferir(doc)

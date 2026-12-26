@@ -23,7 +23,11 @@ jobs:
       - run: python -m pytest -q
       - run: python -m revisao exemplo
       - run: python -m revisao conferir saida/manuscrito.docx saida/resultados.csv
+      - run: python -m revisao conferir saida/manuscrito.docx --salvar saida/achados.txt
       - run: python -m revisao comparar exemplo/a.csv exemplo/b.csv saida/comparacao.csv
       - run: >-
           python -m revisao.privacidade --publico saida/manuscrito.docx
           saida/resultados.csv saida/comparacao.csv saida/relatorio.txt saida/floresta.svg
+      - name: Usar a cópia instalada, fora da pasta do projeto
+        working-directory: ${{ runner.temp }}
+        run: python -I -m revisao conferir "${{ github.workspace }}/saida/manuscrito.docx"

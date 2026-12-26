@@ -15,6 +15,12 @@ def fonte_png():
     return ImageFont.load_default(size=38), False
 
 
+def duas_casas(valor):
+    """Um efeito de -0,004 vira 0,00, sem o sinal."""
+    texto = f"{valor:.2f}"
+    return "0.00" if texto == "-0.00" else texto
+
+
 def rotulos(nomes, limite=36):
     """Corte no meio para manter o ano. Numere se dois cortes ficarem iguais."""
     curtos = [n if len(n) <= limite else n[:limite-15] + "..." + n[-12:] for n in nomes]
@@ -31,7 +37,7 @@ def floresta(estudos, valores):
     altura = 96 + 42 * len(linhas)
     fonte, acentos = fonte_png()
     nomes = rotulos([l[0] for l in linhas])
-    medidas = [f"{m:.2f} ({inf:.2f} a {sup:.2f})".replace(".", ",") for _, m, inf, sup in linhas]
+    medidas = [f"{duas_casas(m)} ({duas_casas(inf)} a {duas_casas(sup)})".replace(".", ",") for _, m, inf, sup in linhas]
     # Alargue a figura se um nome ou uma medida não couber na sua coluna.
     inicio = 220 + max(0, math.ceil(max(fonte.getlength(n) for n in nomes) / 2) - 190)
     fim = inicio + 386

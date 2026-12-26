@@ -5,40 +5,19 @@ leitura possível, o achado sai como AVISO.
 """
 import csv
 import re
-import unicodedata
+from bisect import bisect_left
 from dataclasses import dataclass, field
-from decimal import Decimal
 from itertools import product
 
 from .arquivos import abrir_csv, abrir_docx
+from .coerencia import (centro_do_intervalo, colunas_com_total, p_contra_intervalo, soma_dos_grupos,
+                        valores_impossiveis)
 from .leitor import Tabela, ler_blocos, notas_citadas, qn
-
-# Números. Os limites de tamanho evitam lentidão com sequências enormes.
-DIG = (r"(?:\d{1,3}(?:\.\d{3})+,\d{1,12}|\d{1,3}(?:,\d{3})+\.\d{1,12}|"
-       r"\d{1,3}(?:\.\d{3}){2,5}|\d{1,3}(?:,\d{3}){2,5}|"
-       r"\d{1,3}(?: \d{3}){1,4}(?:[.,]\d{1,12})?|\d{1,15}(?:[.,]\d{1,12})?|[.,]\d{1,12})")
-FIM_N = r"(?!\d)(?![.,]\d)"
-INICIO_N = r"(?<![\w^])(?<!\d[.,])"
-SINAL = r"(?:[+\-–]\s?)?"
-VALOR = re.compile(rf"(?:(?<![\w%)\]])[+\-–])?{INICIO_N}{DIG}{FIM_N}\s*%?")
-TEMPO = (r"horas?|hours?|h|min|minutos?|minutes?|dias?|days?|semanas?|weeks?|meses|m[eê]s|"
-         r"months?|anos?|years?")
-UNIDADE = (r"(?:%|(?:pontos percentuais|percentage points|p\.p\.|pp|"
-           r"[mkµμndp]?(?:mol|g|L|l|m|Eq|IU|UI|U)|cm|mm|mmHg|bpm|ms|kcal|pontos?|points?|"
-           rf"vezes|times|fold|mil|milh[õo]es|milhão|million|{TEMPO})(?:\^?[²³23])?"
-           r"(?:/(?:[mkµμd]?(?:L|l|g|mol|m)|h|min|dia|day|ano|year)(?:\^?[²³23])?){0,2}(?!\w))")
+from .numeros import (ANO, COM_NIVEL, DIG, EFEITO, FAIXA, FIM_N, INICIO_N, INTEIRO, PESSOAS, ROTULO,
+                      SEPARA, SINAL, TEMPO, UNIDADE, VALOR, comparar_fracao, leituras, normalizar, sem_acento, todas)
+from .rascunho import marca
 
 # Intervalos de confiança.
-SIGLA = r"(?:ICs?|CIs?)"
-NOME = r"(?i:intervalos? de confiança|confidence intervals?|confidence limits)"
-NIVEL = r"(?:8|9)\d(?:[.,]\d{1,2})?\s*%"
-SEPARA = r"(?:(?i:to|a|até|e|and)(?![^\W\d_])|;|,(?=\s)|[–—-])"
-COM_NIVEL = (rf"(?:(?:{SIGLA}|{NOME})\s*,?\s*\(?(?:(?i:de|a|at)\s*)?{NIVEL}\)?|"
-             rf"{NIVEL}\s*(?:(?i:de)\s*)?(?:{SIGLA}|{NOME})(?!\w)"
-             rf"(?!\s*(?:(?i:de)\s*)?{NIVEL}(?!\s*{SEPARA})))")
-ROTULO = rf"(?:(?P<nivel>{COM_NIVEL})|(?P<nome>{NOME})|(?P<sigla>{SIGLA}))(?!\w)"
-FAIXA = (rf"(?P<inf>{SINAL}{DIG}){FIM_N}\s*(?P<uinf>{UNIDADE})?\s*(?P<sep>{SEPARA})\s*"
-         rf"(?P<sup>{SINAL}{DIG}){FIM_N}")
 CONECTIVO = (r"\s*[:=,;—]?\s*(?P<con>(?i:de|from|entre|between|of|was|were|foi(?: de)?|foram(?: de)?|"
              r"é(?: de)?|is|vari(?:ou|ando) de|rang(?:ed|ing) from)(?!\w))?\s*[\[(]?\s*")
 INTERVALO = re.compile(rf"(?<!\w){ROTULO}{CONECTIVO}{FAIXA}")
@@ -54,24 +33,32 @@ ESTIMATIVA = re.compile(
 # Diferenças em palavras, como "1,5 m a mais (IC 95% ...)" e "2 days longer (95% CI ...)".
 COMPARACAO = (r"(?i:a (?:mais|menos)|(?:mais|menos)(?: (?!que\b|do\b|de\b)[^\W\d_]+)?|maior(?:es)?|"
               r"menor(?:es)?|superior(?:es)?|inferior(?:es)?|(?:more|less)(?: (?!than\b)[^\W\d_]+)?|"
-              r"fewer|higher|lower|greater|larger|smaller|longer|shorter|faster|slower|farther|further|"
-              r"earlier|later|older|younger|heavier|lighter|better|worse)(?!\w)")
+              r"fewer(?: (?!than\b)[^\W\d_]+)?|higher|lower|greater|larger|smaller|longer|shorter|faster|slower|farther|further|"
+              r"earlier|later|older|younger|heavier|lighter|taller|thinner|better|worse)(?!\w)")
 ALVO = (r"(?i:que|do que|than|em relação|compared|versus|vs\.?|de|of|no|na|nos|nas|in|on|for|com|with|"
-        r"para|entre|among)(?: [^\W\d_]+(?:-[^\W\d_]+)*){1,9}")
+        r"para|entre|among|at|after|by|per|por|ap[óo]s|aos?|às?|em)(?: \w+(?:-\w+)*){1,9}")
 COMPARADA = re.compile(
     rf"(?P<sinal>[+\-–]\s?)?{INICIO_N}(?P<est>{DIG}){FIM_N}\s*(?P<un>{UNIDADE})?\s*{COMPARACAO}"
     rf"(?P<alvo> {ALVO})?\s*[,;:]?\s*[(\[]?\s*(?i:(?:com|with)\s+)?(?i:(?:um|a|o|the)\s+)?$")
+MUDANCA = re.compile(r"(?i)\b(?:redução|queda|diminuição|aumento|ganho|perda|reduction|decrease|decline|drop|"
+                     r"increase|gain|loss)(?: [^\W\d_]+){0,4} (?:de|of)\s*$")
+MUDADA = re.compile(
+    rf"(?P<sinal>[+\-–]\s?)?{INICIO_N}(?P<est>{DIG}){FIM_N}\s*(?P<un>{UNIDADE})?"
+    rf"(?P<alvo> {ALVO})\s*,?\s*[(\[]\s*$")
+# Em "caiu 15 (IC 95% -21 a -9)", o texto dá o tamanho da queda e o intervalo, o sinal.
+QUEDA = re.compile(
+    r"(?i)\b(?:fell|dropped|declined|decreased|reduced|lowered|lost|caiu|ca[íi]ram|reduziu|reduziram|"
+    r"diminuiu|diminu[íi]ram|perdeu|perderam)(?:,? [^\W\d_]+){0,6},?\s*$|"
+    r"\b(?:redução|reduções|queda|diminuição|perda|reductions?|decrease|decline|drop|loss)(?:,? [^\W\d_]+\d?[^\W\d_]*){0,12},? "
+    r"(?:de|of|by|foi|foram|was|were|is|é)\s*$")
+COMPOSTO = re.compile(rf"\d\s*(?:{TEMPO})\s*(?:(?i:e|and)\s+)?$")  # Em 1 h 30 min, faltam as horas.
+OUTRO_SUJEITO = re.compile(r"(?i);\s*(?:o|a|um|the)\s+$")
+SO_TEMPO = re.compile(TEMPO)
 # Verbos que introduzem a diferença. Sem um deles, o número pode ser outra coisa.
 VERBO = re.compile(r"(?i)(?<!\w)(?:foi|foram|was|were|is|é|[^\W\d_]+(?:ou|aram|eram|iram|eu|iu|ed)|"
                    r"flew|ran|took|had|teve|spent|slept|lost|grew|fell|rose)(?: de)?\s*$")
+PLURAL = re.compile(r"(?i)\b(?:foram|were)\s*$")
 FAIXA_ANTES = re.compile(rf"\d\s*(?:{UNIDADE})?\s*(?:{SEPARA}|(?i:ou|or))\s*$")
-SIGLAS_EFEITO = r"(?:a?RR|RRa|a?OR|ORa|a?HR|HRa|RC|RP|DMP|DMS|DM|SMD|WMD|MD|RD|IRR)"
-NOMES_EFEITO = (
-    r"(?i:risk ratio|odds ratio|hazard ratio|rate ratio|relative risk|risco relativo|"
-    r"raz[ãa]o de (?:riscos?|chances|preval[êe]ncias?|taxas|azares)|"
-    r"(?:mean|risk|standardi[sz]ed mean) difference|diferença(?: m[ée]dia| (?:de|entre as) m[ée]dias)?|"
-    r"difference|m[ée]dia|mean|estimativa|estimate|proporção|proportion|preval[êe]ncia|prevalence)")
-EFEITO = rf"(?:{SIGLAS_EFEITO}|{NOMES_EFEITO})"
 RECHEIO = (r"(?:[\s,:=()]|(?i:de|of|was|were|is|foi|foram|é|ajustad[oa]|adjusted|combinad[oa]|"
            r"pooled|global|overall)(?!\w))*")
 FORTE = re.compile(rf"(?<!\w){EFEITO}(?!\w){RECHEIO}[+\-–]?\s*$|"
@@ -86,9 +73,6 @@ FORA = re.compile(
     r"phase|sd|se|dp|ep|tipo|type|idade|age|n)\s*$|[±/×*]\s*$")
 
 # Frações com porcentagem.
-INTEIRO = r"(?:\d{1,3}(?:[., ]\d{3}){1,3}|\d{1,9})"
-PESSOAS = (r"(?:\s+(?i:pacientes?|patients?|participantes?|participants?|casos?|cases?|indivíduos|"
-           r"pessoas|people|mulheres|women|homens|men|crianças|children|adultos|adults|estudos|studies))?")
 FRACAO = (rf"(?<![\w/^+\-–])(?<!\d[.,])(?P<n>{INTEIRO})\s*(?P<liga>/|(?i:de|out of|of)\s)\s*"
           rf"(?P<total>{INTEIRO})(?![\w/^]|[.,]\d){PESSOAS}")
 PERCENTUAL = r"(?<![\w/^+\-–])(?<!\d[.,])(?P<p>\d{1,3}(?:[.,]\d{1,6})?|[.,]\d{1,6})\s*%"
@@ -122,19 +106,19 @@ FIM_LISTA = re.compile(
     r"financiamento|funding|conflitos? de interesse|conflicts? of interest))")
 NUMERADA = re.compile(r"(?:\[(\d{1,4})\]|\((\d{1,4})\)|(\d{1,4})[.)](?!\d)|(\d{1,3})\s+(?=[A-ZÀ-Ý]))\s*(?=\S)")
 COM_SIGLA = re.compile(r"\[([A-Z][A-Z0-9_]*)\]\s*(?=\S)")
-ANO = r"(?:19|20)\d{2}"
 FAIXA_REF = r"\d{1,4}(?:\s*[-–—]\s*\d{1,4})?"
 CHAVE = rf"(?:[A-Z][A-Z0-9_]*|{FAIXA_REF})"
 COLCHETES = re.compile(rf"\[\s*({CHAVE}(?:\s*[,;]\s*{CHAVE})*)\s*\]")
 PARENTESES = re.compile(rf"\(\s*({FAIXA_REF}(?:\s*[,;]\s*{FAIXA_REF})*)\s*\)")
 ELEVADO = re.compile(r"\^(\d{1,3}(?:\s*[,;–—-]\s*\d{1,3})*)")
 SOLTAS = re.compile(r"[\[(^][^\[\]()^]{1,200}|\b(?i:ref(?:s|er[êe]ncias?|erences?)?)\.?\s*\d[\d\s,;–e-]*")
-SOBRENOME = r"[A-ZÀ-Ý][^\W\d_]*(?:[-'’][^\W\d_]+)*"
+SOBRENOME = r"[A-ZÀ-Ý][^\W\d_]{0,40}(?:[-'’][^\W\d_]{1,40}){0,3}"
 AUTOR = re.compile(
-    rf"(?<!\w)(?P<nomes>{SOBRENOME}(?:(?:\s*[;,&]\s*|,?\s+(?:e|and|&)\s+){SOBRENOME}){{0,7}})"
+    rf"(?<![\w-])(?P<nomes>{SOBRENOME}(?:(?:\s*[;,&]\s*|,?\s+(?:e|and|&)\s+){SOBRENOME}){{0,7}})"
     rf"(?:(?P<etal>\s*[,;]?\s*(?:(?i:et al)\.?|e col\.|e colaboradores))\s*(?:,\s*|\(\s*)?|"
     rf"\s*(?:,\s*|\(\s*))(?P<ano>{ANO})[a-z]?(?!\w)")
-OBRA = re.compile(r"(?i)\bdoi\b|https?://|\b\d+\s*\(\d+\)\s*:|\b(?:19|20)\d{2};\s*\d|\bpp?\.\s*\d")
+OBRA = re.compile(r"(?i)\bdoi\b|https?://|\b\d+\s*\(\d+\)\s*:|\b(?:19|20)\d{2};\s*\d|\bpp?\.\s*\d|"
+                  r"\beditora\b|\b\d+\.?\s*ed\.")
 ABREVIATURAS = set("DP SD SE EP IC CI IIQ IQR OR RR HR MD DM N K NA NR SIC ECR RCT".split())
 CONTEXTO = re.compile(
     r"(?i)(?:\b(?:iiq|iqr|dp|sd|range|faixa|escalas?|scales?|escores?|scores?|variação|variando|"
@@ -145,77 +129,6 @@ CONTEXTO = re.compile(
     r"códigos?|codes?|lotes?|lots?|siglas?|abreviaturas?|abbreviations?|notas?|notes?|vers(?:ão|ion)|"
     r"figuras?|figures?|tabelas?|tables?|quadros?|anexos?|apêndices?|appendix)\b(?:\W+\w+){0,4}\W*|"
     rf"\d\s*(?:{UNIDADE})?\s*)$")
-
-# Marcas de rascunho.
-CERTAS = re.compile(
-    r"\[\[(?!\s*[\d+\-–])|⟦|⟧|\{\{\s*\w|�|\?{3}|\bFIXME\b|\bXXXX+\b|"
-    r"\[(?i:inserir|preencher|revisar|citar|pendente|citation needed)\b|"
-    r"\[(?i:insert)\b(?!\s+(?:size|length))|"
-    r"(?:^|[.;:!?(\[\])]\s*)TODO\s*(?::|[.!)\]]*\s*$)|"
-    r"(?:^|[=:(]\s*|(?i:valor|value)\s+)(?:TBD|NaN)\s*[.)]*\s*$|"
-    r"^XXX$|\bXXX\s*(?:%|(?i:pacientes|patients|participantes|participants|casos|estudos|studies)\b)")
-TALVEZ = re.compile(
-    r"\b(?:TODO|TBD|NaN|XXX)\b|^None$|"
-    r"\b(?i:a preencher|to be filled|placeholder|inserir aqui)\b|"
-    r"\((?i:completar|inserir|preencher|verificar|conferir)\)")
-# XX no lugar de um número. XX também é numeral romano e par de cromossomos.
-XX_NUMERO = re.compile(
-    rf"\bXX\s*%|\bX{{1,3}},X{{1,3}}\b|\b(?:XX+\.X+|X\.XX+)\b|\b(?!4[5-9],)\d+[.,]XX+\b|"
-    rf"\b[nN]\s*=\s*XX\b|{COM_NIVEL}\W*[+\-–]?XX\b|\bXX\s*±|±\s*XX\b|\bXX\s*\(\s*XX\b")
-XX_CONTADO = re.compile(
-    rf"\bXX\s+(?:{UNIDADE}|(?i:pacientes?|patients?|participantes?|participants?|casos?|cases|"
-    r"eventos?|events?|estudos?|studies|ensaios|trials|artigos|articles|pessoas|people)(?!\w))")
-XX_SOLTO = re.compile(r"\bXX\b(?!\s+[A-ZÀ-Ý])")
-GENETICA = re.compile(
-    r"\bX[Y0O]\b|\b4[5-9]\s*,\s*X|(?i:cromoss|chromos|gen[óo]tip|genotyp|cari[óo]tip|karyotyp|"
-    r"g[ôo]nad|gonad|\bsexos?\b|\bsex\b)")
-ROMANO = re.compile(
-    r"\b(?i:s[ée]c(?:s?\.|ulos?)|centur(?:y|ies)|anos|cap(?:[íi]tulos?|\.)|chapters?|vol(?:umes?|\.)|"
-    r"tomos?|livros?|artigos?|art\.|incisos?|anexos?|ap[êe]ndices?|appendix|tabelas?|"
-    r"tables?|quadros?|figuras?|figures?|partes?|parts?)\s+(?:(?!XX\b)[IVXLC]+\W+(?:\w{1,3}\s+){0,2})?XX\b|"
-    r"\b[IVXLC]*[IVLC][IVXLC]*\W+(?:(?:e|a|ao|o|do|and|to|the)\s+){0,2}XX\b|"
-    r"\bXX\W+(?:(?:e|a|ao|o|do|and|to|the)\s+){0,2}XX[IV]+\b|"
-    r"\bXX\s+(?i:centur|congress|encontro|simp[óo]si|jornada|edi[çc]|reuni|confer|olimp)")
-VERSAO = re.compile(r"(?i)(?:rascunho|draft|minuta)(?:\s+v?\d+(?:\.\d+)*)?")
-
-
-def normalizar(texto):
-    """Unifique espaços, hifens e o sinal de menos. A meia-risca continua distinta."""
-    texto = texto.translate({0x2212: "-", 0x2010: "-", 0x2011: "-", 0x200b: None, 0xad: None})
-    return re.sub(r"\s*\n\s*", "\n", re.sub(r"[ \t\u00a0\u2000-\u200a\u202f]+", " ", texto))
-
-
-def sem_acento(texto):
-    texto = unicodedata.normalize("NFKD", texto.casefold())
-    return "".join(c for c in texto if not unicodedata.combining(c))
-
-
-def converter(texto, modo):
-    """No modo milhar, 1.234 e 1,234 valem 1234. Outros formatos têm uma só leitura."""
-    if "." in texto and "," in texto:
-        decimal_ = max(".,", key=texto.rfind)
-        texto = texto.replace("," if decimal_ == "." else ".", "")
-    elif len(re.findall("[.,]", texto)) > 1 or (
-            modo == "milhar" and re.fullmatch(r"[1-9]\d{0,2}[.,]\d{3}", texto)):
-        texto = re.sub("[.,]", "", texto)
-    return Decimal(texto.replace(",", "."))
-
-
-def leituras(texto, modo="decimal", lado=""):
-    """Devolva os valores possíveis. Em 'grupo 3 120', o número pode ser 3120 ou 120."""
-    texto = texto.strip().rstrip("%").strip()
-    negativo = texto[0] in "-–"
-    texto = texto.lstrip("+-–").strip()
-    partes = texto.split(" ")
-    opcoes = ["".join(partes)]
-    if len(partes) > 1 and lado:
-        opcoes.append(partes[-1] if lado == "antes" else partes[0])
-    return [-converter(t, modo) if negativo else converter(t, modo) for t in opcoes]
-
-
-def todas(texto):
-    return {v for modo in ("decimal", "milhar") for v in leituras(texto, modo, "antes")}
-
 
 def ler_resultados(caminho):
     """Aceite CSVs com cabeçalho. Em chave/valor, só a coluna valor é numérica."""
@@ -273,11 +186,15 @@ def estimativa(antes, inicio_do_texto):
     un = (m["un"] or "").strip()
     sozinha = (inicio_do_texto and not anterior and not re.fullmatch(TEMPO, un)
                and ("(" in m["abre"] or "[" in m["abre"]))
-    segura = bool(sozinha or FORTE.search(prefixo)) and not OUTRA_ESCALA.search(prefixo[-60:])
+    if re.fullmatch(TEMPO, un) and COMPOSTO.search(prefixo):
+        return None
+    segura = (bool(sozinha or FORTE.search(prefixo)) and not OUTRA_ESCALA.search(prefixo[-60:])
+              and not OUTRO_SUJEITO.search(antes))
     if TIPO_DM.search(prefixo) and not sinal and m["est"] in "12":
         segura = False
     dois = bool(sinal) and (sinal != sinal.strip() or bool(prefixo) and not prefixo[-1].isspace()
                             and prefixo[-1] not in "([:=")
+    dois |= bool(QUEDA.search(prefixo))
     return sinal.strip() + m["est"], un, segura, dois
 
 
@@ -285,15 +202,27 @@ def comparada(antes):
     """Ache a diferença escrita com "a mais", "menor", "longer" e semelhantes."""
     m = COMPARADA.search(antes)
     if not m:
-        return None
+        m = MUDADA.search(antes)
+        if not m or not MUDANCA.search(antes[:m.start()]):
+            return None
     prefixo, un = antes[:m.start()], (m["un"] or "").strip()
-    if FORA.search(prefixo) or FAIXA_ANTES.search(prefixo):
+    if FORA.search(prefixo) or FAIXA_ANTES.search(prefixo) or COMPOSTO.search(prefixo):
         return None
     # Com porcentagem ou "vezes", o intervalo pode ser o da razão. Depois de "que o
     # controle", pode ser o do controle. Nesses casos a contradição fica como dúvida.
     segura = bool(VERBO.search(prefixo)) and not m["alvo"] and un not in (
         "%", "vezes", "times", "fold") and not OUTRA_ESCALA.search(prefixo[-60:])
+    segura = segura and not OUTRO_SUJEITO.search(antes)
+    if not un and PLURAL.search(prefixo) and m["est"].isdecimal():
+        segura = False  # "Foram 45 menores" conta crianças.
     return (m["sinal"] or "").strip() + m["est"], un, segura, True
+
+
+def mesma_ordem(est, inf, sup):
+    """Em "5 anos mais velhos (IC 95% 61 a 68)", o intervalo é da média, não da diferença."""
+    e, a, b = (abs(leituras(x)[0]) for x in (est, inf, sup))
+    menor = 0 if leituras(inf)[0] * leituras(sup)[0] <= 0 else min(a, b)
+    return menor <= 3 * e and e <= 3 * max(a, b)
 
 
 def intervalos(texto, interno=False):
@@ -335,7 +264,12 @@ def intervalos(texto, interno=False):
         combina = (un == "%") == porcento and (not usup or usup in ("%", un))
         if em_palavras and un in ("%", "vezes", "times", "fold") and not porcento:
             continue  # "25% menor (IC 95% 0,6 a 0,9)" traz o IC da razão.
+        limites = usup or (m["uinf"] or "").strip()
+        if un != limites and SO_TEMPO.fullmatch(un) and SO_TEMPO.fullmatch(limites) and un[0] != limites[0]:
+            continue  # 1,5 h e 30 a 150 min podem concordar.
         if problema:
+            if em_palavras:
+                segura = segura and mesma_ordem(est, m["inf"], m["sup"])
             yield certo and segura and combina, problema
     if interno:
         return
@@ -350,25 +284,6 @@ def intervalos(texto, interno=False):
             problema = avaliar((e["sinal"] or "").strip() + e["est"], m["inf"], m["sup"], bool(e["sinal"]))
             if problema:
                 yield False, problema
-
-
-def comparar_fracao(n, total, p):
-    """Devolva ok, truncada, maior ou diferente, na leitura mais favorável."""
-    ordem = ["ok", "truncada", "maior", "diferente"]
-    melhor = 3
-    valor = converter(p, "decimal")
-    unidade = Decimal(1).scaleb(valor.as_tuple().exponent)
-    for modo in ("decimal", "milhar"):
-        for a, b in product(leituras(n, modo, "antes"), leituras(total, modo, "depois")):
-            if a != int(a) or b != int(b):
-                continue
-            if b == 0 or a > b:
-                melhor = min(melhor, 2)
-            elif abs(valor * b - 100 * a) <= unidade / 2 * b:
-                return "ok"
-            elif 0 <= 100 * a - valor * b < unidade * b:
-                melhor = min(melhor, 1)
-    return ordem[melhor]
 
 
 def porcentagens(texto):
@@ -407,18 +322,6 @@ def porcentagens(texto):
                 yield False, f"porcentagem {m['p']}% truncada para {fracao}"
             else:
                 yield certo, f"porcentagem {m['p']}% incompatível com {fracao}"
-
-
-def rascunho(texto, interno):
-    """Devolva True para marca certa, False para suspeita e None sem achado."""
-    if CERTAS.search(texto) or XX_NUMERO.search(texto) or (not interno and VERSAO.fullmatch(texto)):
-        return True
-    solto = not GENETICA.search(texto)
-    if solto:
-        texto = ROMANO.sub(" ", texto)
-        if XX_CONTADO.search(texto):
-            return True
-    return False if TALVEZ.search(texto) or (solto and XX_SOLTO.search(texto)) else None
 
 
 CABECALHO = re.compile(
@@ -537,8 +440,53 @@ def soltas(texto):
     return achadas
 
 
-def conferir_avulso(docx, csv_resultados):
-    valores = ler_resultados(csv_resultados)
+RESUMO = re.compile(r"(?i)(?:resumo(?: estruturado)?|(?:structured )?abstract|summary)\s*[:.]?")
+FIM_RESUMO = re.compile(r"(?i)(?:(?:\d+|[ivx]+)[.)]?\s+)?(?:palavras[- ]chave|descritores|key ?words|mesh terms|"
+                        r"introdu[çc][ãa]o|introduction|background\s*$)")
+
+
+def do_resumo(textos, tabelas):
+    """Devolva (local, números do resumo que não aparecem no resto, nem arredondados)."""
+    resumo, corpo, dentro = [], list(tabelas), False
+    for bloco, texto in textos:
+        if RESUMO.fullmatch(texto):
+            dentro = True
+        elif dentro and FIM_RESUMO.match(texto):
+            dentro = False
+        elif dentro and not bloco.interno and not bloco.nota:
+            resumo.append((bloco.local, texto))
+        else:
+            corpo.append(texto)
+    palavras = sum(len(t.split()) for _, t in resumo)
+    # Sem o fim do resumo, ou sem o artigo, a comparação não faz sentido.
+    if not resumo or dentro or palavras > 900 or sum(len(t.split()) for t in corpo) < 2 * palavras:
+        return
+    # O corpo pode dizer "caiu 1,8" onde o resumo traz −1,8.
+    existentes = sorted({abs(v) for t in corpo for m in VALOR.finditer(t) for v in todas(m[0])})
+
+    def existe(valor, margem):
+        i = bisect_left(existentes, valor - margem)
+        return i < len(existentes) and existentes[i] <= valor + margem
+
+    for local, texto in resumo:
+        faltam = []
+        for m in VALOR.finditer(SO_ROTULO.sub(" ", texto)):
+            numero = m[0].strip()
+            if not re.search(r"[.,]\d|%$", numero) or numero in faltam or re.search(
+                    r"[<>≤≥]\s*$", m.string[:m.start()]):
+                continue  # Inteiros soltos e limites, como p < 0,001, mudam de forma no texto.
+            leitura = leituras(numero)[0]
+            casas = leitura.as_tuple().exponent
+            if not any(existe(abs(v), 0) for v in todas(numero)) and not existe(
+                    abs(leitura), leitura.__class__(1).scaleb(casas) / 2):
+                faltam.append(numero)
+        if faltam:
+            yield local, faltam
+
+
+def conferir_avulso(docx, csv_resultados=None):
+    """Sem CSV, só fica de fora a procura dos números nos resultados."""
+    valores = ler_resultados(csv_resultados) if csv_resultados else None
     doc = abrir_docx(docx)
     erros, avisos = [], []
 
@@ -561,21 +509,26 @@ def conferir_avulso(docx, csv_resultados):
         avisos.append("Há conteúdo incorporado que não foi lido. Confira à mão.")
 
     refs, textos, na_lista, houve_lista = Referencias(), [], False, False
+    celulas, coloridos = [], {}
     for bloco in ler_blocos(doc):
         if isinstance(bloco, Tabela):
             na_lista = na_lista and "," in bloco.local
-            for certo, mensagem in conferir_colunas(bloco):
+            celulas += [normalizar(t) for linha in bloco.linhas for _, _, t in linha]
+            for certo, mensagem in (*conferir_colunas(bloco), *colunas_com_total(bloco),
+                                    *soma_dos_grupos(bloco)):
                 anotar(certo, mensagem)
             continue
         texto = normalizar(bloco.texto)
         if not texto:
             continue
-        marca = rascunho(texto, bloco.interno)
-        if marca is not None:
-            anotar(marca, f"{bloco.local} {'marca' if marca else 'possível marca'} de rascunho.")
+        certa, trecho = marca(texto, bloco.interno)
+        if certa is not None:
+            anotar(certa, f'{bloco.local} {"marca" if certa else "possível marca"} de rascunho em "{trecho}".')
         elif bloco.colorido:
-            avisos.append(f"{bloco.local} texto em vermelho ou azul. Confira se é marca de rascunho.")
-        for certo, problema in (*intervalos(texto, bloco.interno), *porcentagens(texto)):
+            coloridos.setdefault(bloco.colorido, []).append(bloco.local)
+        for certo, problema in (*intervalos(texto, bloco.interno), *porcentagens(texto),
+                                *valores_impossiveis(texto), *p_contra_intervalo(texto),
+                                *centro_do_intervalo(texto)):
             anotar(certo, f"{bloco.local} {problema}.")
         if bloco.nota:
             textos.append((bloco, texto))
@@ -598,8 +551,24 @@ def conferir_avulso(docx, csv_resultados):
             texto = texto[inicio.end():] if inicio else texto
         textos.append((bloco, texto))
 
+    for cor, locais in coloridos.items():
+        onde = locais[0] if len(locais) == 1 else f"{len(locais)} trechos com"
+        lista = "" if len(locais) == 1 else ": " + "; ".join(locais[:12]) + (" e outros" if len(locais) > 12 else "")
+        avisos.append(f"{onde} texto {cor}{lista}. Confira se é marca de rascunho.")
+    for local, faltam in do_resumo(textos, celulas):
+        anotar(False, f"{local} número(s) do resumo que não aparece(m) no texto nem nas tabelas: "
+                      f"{'; '.join(faltam)}.")
     conferir_textos(textos, refs, valores, anotar, bool(notas))
-    return list(dict.fromkeys(erros)), list(dict.fromkeys(avisos))
+    erros = list(dict.fromkeys(erros))
+    return erros, [a for a in dict.fromkeys(avisos) if a not in erros]
+
+
+def relatorio(erros, avisos, com_csv):
+    linhas = [f"ERRO | {e}" for e in erros] + [f"AVISO | {a}" for a in avisos]
+    linhas.append(f"Conferência avulsa | {len(erros)} erro(s) | {len(avisos)} aviso(s)")
+    if not com_csv:
+        linhas.append("Sem CSV de resultados. Os números do texto não foram comparados com a sua planilha.")
+    return "\n".join(linhas)
 
 
 def conferir_textos(textos, refs, valores, anotar, notas):
@@ -676,16 +645,19 @@ def conferir_textos(textos, refs, valores, anotar, notas):
                 formais.update(chaves)
             return " "
 
-        referencia = bloco.nota and OBRA.search(texto) and re.search(ANO, texto)
+        referencia = bloco.nota and (OBRA.search(texto) and re.search(ANO, texto)
+                                     or re.match(r"(?i)(?:ibid|idem|op\. cit)", texto))
         texto = AUTOR.sub(autor, texto)
         texto = SO_ROTULO.sub(" ", texto)
         for padrao, funcao in ((COLCHETES, colchetes), (PARENTESES, parenteses), (ELEVADO, elevado)):
             texto = padrao.sub(funcao, texto)
-        if referencia:
+        if referencia or valores is None:
             continue  # Ano, volume e páginas da obra não vêm do CSV.
-        for numero in dict.fromkeys(m[0].strip() for m in VALOR.finditer(texto)):
-            if not todas(numero) & valores:
-                anotar(False, f"{local} número {numero} ausente do CSV.")
+        faltam = [n for n in dict.fromkeys(m[0].strip() for m in VALOR.finditer(texto))
+                  if not todas(n) & valores]
+        if faltam:
+            anotar(False, f"{local} número {faltam[0]} ausente do CSV." if len(faltam) == 1
+                   else f"{local} números ausentes do CSV: {'; '.join(faltam)}.")
 
     if not refs.entradas:
         if citacoes:

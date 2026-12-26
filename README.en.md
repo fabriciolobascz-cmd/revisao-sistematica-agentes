@@ -1,6 +1,6 @@
 # Systematic reviews with AI agents
 
-[Português](README.md) · [Workflow, in Portuguese](METODO.md) · [Tests for 0.2.1-beta, in Portuguese](ESTADO_BETA.md)
+[Português](README.md) · [Workflow, in Portuguese](METODO.md) · [Tests for 0.3.0-beta, in Portuguese](ESTADO_BETA.md)
 
 Does your paper have a reversed confidence interval? A percentage that does not match its n? A citation missing from the reference list? This program looks for those errors in your Word file before a journal reviewer finds them.
 
@@ -10,7 +10,7 @@ The image shows the messages the program returned for that text. Commands and me
 
 ## What you get
 
-- A checker for manuscripts in English and Portuguese. You run one command, with no code to write and no template to follow.
+- A checker for manuscripts in English and Portuguese, with a window for choosing the file or a single command. There is no code to write and no template to follow.
 - An example meta-analysis that goes from CSV files to a Word document with a forest plot. We compared its results with the R packages meta and metafor.
 - A tool that compares the spreadsheets of two independent reviewers.
 - An optional [workflow, in Portuguese](METODO.md), for sharing a systematic review between your team and Claude Code or Codex agents.
@@ -20,6 +20,14 @@ The program does not use AI. Once installed it works offline, and your manuscrip
 This is still a beta and it misses errors. Your paper still needs a human reader.
 
 Tried it on your paper? [Tell me what it got wrong or missed](../../issues/new/choose), using an invented sentence that shows the problem. Do not paste text from your manuscript, because the page is public.
+
+## Windows, without installing Python
+
+1. Open the [releases page](../../releases) and download `ConferirArtigo-Windows.zip`.
+2. Extract it and open `ConferirArtigo.exe`.
+3. Choose your Word file (Escolher) and click Conferir.
+
+The program has no digital signature, because certificates cost money. Windows may show a "Windows protected your PC" message. If you would rather not run an unsigned program, use the Python steps below. The [build file](.github/workflows/programa.yml) runs on GitHub and is open to read.
 
 ## About the example
 
@@ -65,7 +73,15 @@ Five studies contribute to the mean difference. Four contribute to the Mantel-Ha
 
 ## Check a different manuscript
 
-On Windows, put `manuscript.docx` and `results.csv` in the project folder and run:
+On Windows, put `manuscript.docx` in the project folder and run:
+
+```powershell
+.\.venv\Scripts\python.exe -m revisao conferir manuscript.docx
+```
+
+To open the window instead, run `.\.venv\Scripts\python.exe -m revisao janela`. Add `--salvar findings.txt` to save the list.
+
+If you have your results in a spreadsheet, add the CSV and the checker lists numbers in the text that are not in it:
 
 ```powershell
 .\.venv\Scripts\python.exe -m revisao conferir manuscript.docx results.csv
@@ -75,9 +91,9 @@ On macOS and Linux, start with `.venv/bin/python`.
 
 Use a UTF-8 CSV with a header such as `key,value` and rows such as `mean,1.25`. The checker reads `value` or `valor`. If neither exists, it reads numeric cells in all columns. Delimiters can be commas, semicolons or tabs. Quote decimal commas in comma-separated files.
 
-In a new Word document, type `1.5 (95% CI 0.8 to 1.2)` and, on another line, `3/10 (40%)`. Save, close Word and run `conferir`. You should see two errors. The warnings list numbers that are not in your CSV.
+In a new Word document, type `1.5 (95% CI 0.8 to 1.2)` and, on another line, `3/10 (40%)`. Save, close Word and run `conferir`. You should see two errors.
 
-The checker also looks for reversed limits, unmatched citations and references, and draft markers. ERRO marks a contradiction inside the document, such as an estimate outside its own interval. AVISO marks cases with another possible reading and numbers missing from the CSV. Exit codes are 0 for no errors, 1 for findings and 2 for invalid input or read failures.
+The checker also looks for reversed limits, unmatched citations and references, and draft markers. It compares p values with their confidence intervals, group counts with table totals, and numbers in the abstract with the main text. `§4` means the fourth paragraph, counting headings and empty lines. ERRO marks a contradiction inside the document, such as an estimate outside its own interval. AVISO marks cases with another possible reading and numbers missing from the CSV. Exit codes are 0 when there is no ERRO, even with warnings, 1 when there is at least one ERRO and 2 for invalid input or read failures.
 
 Use explicit citations such as `[1]`, `[2–4]` or `[LUM]` and a separate `References` heading. The checker recognizes some author-year patterns. It can miss errors and flag correct text. It does not infer the meaning of a sentence or match each number to a particular outcome. It reads footnotes and endnotes. It does not read page headers and footers, equations or figures. Check those, tracked changes and formatting yourself.
 

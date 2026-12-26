@@ -8,6 +8,7 @@ from pathlib import Path
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
+from docx.oxml.parser import parse_xml
 from docx.shared import Inches, Pt, RGBColor
 from docx.table import Table
 
@@ -194,6 +195,13 @@ def conferir_manuscrito(docx, csv, arquivo, revista):
     erros = []
     if doc.element.body.xpath(".//w:ins|.//w:del|.//w:tbl//w:drawing|.//w:hyperlink|.//w:sdt"):
         erros.append("Formato fora do modelo. Use parágrafos simples sem revisões pendentes.")
+    if doc.element.body.xpath(".//w:footnoteReference|.//w:endnoteReference|.//w:fldSimple|.//w:fldChar|"
+                              ".//m:oMath|.//w:txbxContent|.//w:altChunk"):
+        erros.append("Notas, campos, equações ou caixas de texto fora do modelo. O programa não os confere.")
+    if any(r.reltype.rsplit("/", 1)[-1] in ("header", "footer") and not r.is_external
+           and "".join(t.text or "" for t in parse_xml(r.target_part.blob).iter(qn("w:t"))).strip()
+           for r in doc.part.rels.values()):
+        erros.append("Cabeçalho ou rodapé com texto fora do modelo.")
     citadas, referencias = set(), Counter()
     na_lista = False
     for i, (bloco, linha) in enumerate(zip_longest(conteudo(doc, csv, erros), linhas), 1):

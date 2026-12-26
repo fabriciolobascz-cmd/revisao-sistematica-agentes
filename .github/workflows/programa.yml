@@ -1,0 +1,54 @@
+name: Programa para Windows
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  montar:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install "python-docx>=1.2,<2" "pyinstaller>=6.10,<7"
+      - run: pyinstaller --onefile --windowed --name ConferirArtigo janela.pyw
+      - name: Conferir um documento com o programa montado
+        shell: pwsh
+        run: |
+          python -c "import docx; d = docx.Document(); d.add_paragraph('Ao todo, 3/10 (40%) acertaram.'); d.save('teste.docx')"
+          $p = Start-Process dist/ConferirArtigo.exe -ArgumentList '--salvar', 'teste.txt', 'teste.docx' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); exit 1 }
+          Get-Content teste.txt
+          if (-not (Select-String -Path teste.txt -Pattern '^ERRO \| §1 porcentagem 40% incompat' -Quiet)) { exit 1 }
+      - name: Abrir a janela
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/ConferirArtigo.exe -PassThru
+          Start-Sleep 15
+          $janelas = Get-Process ConferirArtigo | ForEach-Object MainWindowTitle
+          Stop-Process -Name ConferirArtigo -Force
+          if ($janelas -notcontains 'Conferir artigo') { exit 1 }
+      - name: Juntar as licenças
+        run: python .github/licencas.py dist/LICENCAS-DE-TERCEIROS.txt
+      - name: Compactar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Copy-Item LICENSE dist/LICENSE.txt
+          Compress-Archive dist/ConferirArtigo.exe, dist/LICENSE.txt, dist/LICENCAS-DE-TERCEIROS.txt ConferirArtigo-Windows.zip
+          (Get-FileHash ConferirArtigo-Windows.zip -Algorithm SHA256).Hash
+      - name: Anexar à versão
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ github.event.release.tag_name }}
+        run: gh release upload $env:VERSAO ConferirArtigo-Windows.zip --repo $env:GITHUB_REPOSITORY
