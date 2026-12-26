@@ -1,8 +1,9 @@
-"""Leitura do corpo do DOCX, inclusive controles de conteúdo e caixas de texto."""
+"""Leitura do corpo e das notas do DOCX, com controles de conteúdo e caixas de texto."""
 from collections import Counter
 from dataclasses import dataclass, field
 
 from docx.oxml.ns import qn
+from docx.oxml.parser import parse_xml
 
 CORES = {"1F4EB4", "0000FF", "C00000", "FF0000"}
 ENVELOPES = {qn("w:" + n) for n in ("sdt", "sdtContent", "ins", "moveTo", "customXml", "smartTag")}
@@ -10,6 +11,7 @@ IGNORADOS = {qn("w:" + n) for n in ("del", "moveFrom", "instrText", "delText", "
                                    "txbxContent", "sdtPr", "sdtEndPr")}
 IGNORADOS |= {"{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback",
               qn("m:oMath"), qn("m:oMathPara")}
+NOTAS = {"footnote": "nota de rodapé", "endnote": "nota de fim"}
 SINAIS = {qn("w:tab"): "\t", qn("w:br"): "\n", qn("w:cr"): "\n", qn("w:noBreakHyphen"): "-"}
 
 
@@ -21,6 +23,7 @@ class Bloco:
     titulo: bool = False
     numero: str = ""  # Número da lista automática do Word.
     colorido: bool = False
+    nota: bool = False  # Nota de rodapé ou de fim.
 
 
 @dataclass
@@ -135,8 +138,41 @@ def inteiro(valor, padrao):
     return int(valor) if (valor or "").isdecimal() else padrao
 
 
+def raizes_notas(doc):
+    """Devolva o XML das notas de rodapé e de fim, que o Word guarda fora do corpo."""
+    raizes = {}
+    for rel in doc.part.rels.values():
+        tipo = rel.reltype.rsplit("/", 1)[-1].removesuffix("s")
+        if tipo in NOTAS and not rel.is_external:
+            parte = rel.target_part
+            raiz = getattr(parte, "element", None)
+            raizes[tipo] = parse_xml(parte.blob) if raiz is None else raiz
+    return raizes
+
+
+def notas_citadas(doc):
+    """Devolva (local, XML da nota) na ordem do texto. O XML é None se a nota não existir."""
+    raizes = raizes_notas(doc)
+    for tipo, nome in NOTAS.items():
+        existentes = {n.get(qn("w:id")): n for n in raizes[tipo].iter(qn("w:" + tipo))} \
+            if tipo in raizes else {}
+        vistas, numero = set(), 0
+        for marca in doc.element.body.iter(qn(f"w:{tipo}Reference")):
+            chave = marca.get(qn("w:id"))
+            if chave in vistas or any(a.tag in (qn("w:del"), qn("w:moveFrom")) or a.tag.endswith(
+                    "}Fallback") for a in marca.iterancestors()):
+                continue
+            vistas.add(chave)
+            if marca.get(qn("w:customMarkFollows")) in ("1", "true", "on"):
+                local = f"{nome} com símbolo próprio"  # O Word não numera esta nota.
+            else:
+                numero += 1
+                local = f"{nome} {numero}"
+            yield local, existentes.get(chave)
+
+
 def ler_blocos(doc):
-    """Percorra parágrafos e tabelas na ordem do documento."""
+    """Percorra parágrafos e tabelas na ordem do documento e, no fim, as notas citadas."""
     estilos = Estilos(doc)
 
     def percorrer(elemento, prefixo, interno):
@@ -170,3 +206,8 @@ def ler_blocos(doc):
                     yield from percorrer(celula, local, True)
 
     yield from percorrer(doc.element.body, "", False)
+    for local, nota in notas_citadas(doc):
+        for bloco in percorrer(nota, f"{local}, ", False) if nota is not None else ():
+            if isinstance(bloco, Bloco):
+                bloco.nota = True
+            yield bloco

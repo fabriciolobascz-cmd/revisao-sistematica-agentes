@@ -1,6 +1,8 @@
 """Estruturas comuns do Word no conferente avulso."""
 import pytest
 from docx import Document
+from docx.opc.packuri import PackURI
+from docx.opc.part import Part
 from docx.oxml import parse_xml
 from docx.oxml.ns import nsdecls
 
@@ -162,8 +164,79 @@ def test_revisao_pendente(conferir, xml):
     assert erros == ["Documento com revisões ou comentários pendentes."]
 
 
-def test_notas_nao_lidas(conferir):
+def com_notas(doc, notas, tipo="footnote", marca="", paragrafo=1):
+    """Monte a parte de notas como o Word: separador, depois uma nota por item."""
+    corpo = "".join(f'<w:{tipo} w:id="{i}">{x if x.startswith("<") else f"<w:p><w:r><w:{tipo}Ref/></w:r><w:r><w:t> {x}</w:t></w:r></w:p>"}</w:{tipo}>'
+                    for i, x in enumerate(notas, 1))
+    xml = (f'<w:{tipo}s {W}><w:{tipo} w:type="separator" w:id="-1"><w:p><w:r><w:t>XX%</w:t></w:r></w:p>'
+           f'</w:{tipo}>{corpo}</w:{tipo}s>').encode()
+    parte = Part(PackURI(f"/word/{tipo}s.xml"),
+                 f"application/vnd.openxmlformats-officedocument.wordprocessingml.{tipo}s+xml", xml, doc.part.package)
+    doc.part.relate_to(parte, f"http://schemas.openxmlformats.org/officeDocument/2006/relationships/{tipo}s")
+    for i in range(1, len(notas) + 1):
+        doc.paragraphs[paragrafo].add_run()._r.append(
+            parse_xml(f'<w:{tipo}Reference {W} {marca} w:id="{i}"/>'))
+    return doc
+
+
+@pytest.mark.parametrize("tipo,nome", [("footnote", "nota de rodapé"), ("endnote", "nota de fim")])
+def test_erros_nas_notas(conferir, tipo, nome):
+    erros, avisos = conferir(com_notas(montar(), [
+        "Sem problema: 3/10 (30%).", "RR 1,5 (IC 95% 0,8 a 1,2).", "Faltam XX% dos dados.", "Ver relato [7]."], tipo))
+    assert erros == [f"{nome} 2, §1 estimativa 1,5 fora do intervalo (0,8 a 1,2).",
+                     f"{nome} 3, §1 marca de rascunho.", f"{nome} 4, §1 citação sem referência [7]."]
+    assert not any("lida" in a for a in avisos)
+
+
+def test_nota_limpa_nao_gera_achado(conferir):
+    assert conferir(com_notas(montar(), ["O risco foi 1,0 (IC 95% 0,8 a 1,2) [1]."])) == ([], [])
+
+
+def test_citacao_so_na_nota(conferir):
+    erros, avisos = conferir(com_notas(montar("Um relato [1]."), ["Outro relato [2]."]))
+    assert (erros, avisos) == ([], [])
+
+
+def test_obra_completa_na_nota(conferir):
+    doc = com_notas(montar(), ["Trivelo C, et al. Dobras. Revista de Papel. 2019;12(3):45-9. doi:x"])
+    assert conferir(doc) == ([], [])
+
+
+def test_nota_depois_das_referencias_nao_vira_referencia(conferir):
+    doc = com_notas(montar(), ["Referências", "1. Nota comum de 2020."])
+    erros, _ = conferir(doc)
+    assert erros == []
+
+
+def test_tabela_e_revisao_na_nota(conferir):
+    celula = '<w:tc><w:p><w:r><w:t>{}</w:t></w:r></w:p></w:tc>'
+    tabela_xml = "<w:tbl><w:tr>" + celula.format("IC 95% 1,2 a 0,8") + "</w:tr></w:tbl><w:p/>"
+    revisao = '<w:p><w:ins w:id="1" w:author="x"><w:r><w:t>novo</w:t></w:r></w:ins></w:p>'
+    erros, _ = conferir(com_notas(montar(), [tabela_xml, revisao]))
+    assert erros == ["Notas com revisões ou comentários pendentes.",
+                     "nota de rodapé 1, tabela 1, linha 1, coluna 1, §1 intervalo invertido (1,2 a 0,8)."]
+
+
+def test_ordem_simbolo_e_nota_sem_chamada(conferir):
+    doc = com_notas(montar(), ["XX%"], marca='w:customMarkFollows="1"')
+    assert conferir(doc)[0] == ["nota de rodapé com símbolo próprio, §1 marca de rascunho."]
+    doc = com_notas(montar(), ["Primeira.", "XX%"])
+    chamadas = [r for r in doc.paragraphs[1]._p.iter(f"{{{doc.element.nsmap['w']}}}footnoteReference")]
+    chamadas[0].set(f"{{{doc.element.nsmap['w']}}}id", "2")
+    chamadas[1].getparent().remove(chamadas[1])
+    assert conferir(doc)[0] == ["nota de rodapé 1, §1 marca de rascunho."]
+
+
+def test_nota_ausente(conferir):
     doc = montar("Um relato [1].")
     doc.paragraphs[1].add_run()._r.append(parse_xml(f'<w:footnoteReference {W} w:id="2"/>'))
     erros, avisos = conferir(doc)
-    assert not erros and any("Notas" in a for a in avisos) and any("[2]" in a for a in avisos)
+    assert not erros and any("1 nota(s)" in a for a in avisos) and any("[2]" in a for a in avisos)
+
+
+def test_notas_danificadas(conferir):
+    doc = com_notas(montar(), ["Nota."])
+    parte = next(r.target_part for r in doc.part.rels.values() if r.reltype.endswith("/footnotes"))
+    parte._blob = parte.blob[:-20]
+    with pytest.raises(ValueError, match="danificado"):
+        conferir(doc)

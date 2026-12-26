@@ -11,7 +11,7 @@ from decimal import Decimal
 from itertools import product
 
 from .arquivos import abrir_csv, abrir_docx
-from .leitor import Tabela, ler_blocos
+from .leitor import Tabela, ler_blocos, notas_citadas, qn
 
 # Números. Os limites de tamanho evitam lentidão com sequências enormes.
 DIG = (r"(?:\d{1,3}(?:\.\d{3})+,\d{1,12}|\d{1,3}(?:,\d{3})+\.\d{1,12}|"
@@ -134,6 +134,7 @@ AUTOR = re.compile(
     rf"(?<!\w)(?P<nomes>{SOBRENOME}(?:(?:\s*[;,&]\s*|,?\s+(?:e|and|&)\s+){SOBRENOME}){{0,7}})"
     rf"(?:(?P<etal>\s*[,;]?\s*(?:(?i:et al)\.?|e col\.|e colaboradores))\s*(?:,\s*|\(\s*)?|"
     rf"\s*(?:,\s*|\(\s*))(?P<ano>{ANO})[a-z]?(?!\w)")
+OBRA = re.compile(r"(?i)\bdoi\b|https?://|\b\d+\s*\(\d+\)\s*:|\b(?:19|20)\d{2};\s*\d|\bpp?\.\s*\d")
 ABREVIATURAS = set("DP SD SE EP IC CI IIQ IQR OR RR HR MD DM N K NA NR SIC ECR RCT".split())
 CONTEXTO = re.compile(
     r"(?i)(?:\b(?:iiq|iqr|dp|sd|range|faixa|escalas?|scales?|escores?|scores?|variação|variando|"
@@ -547,10 +548,16 @@ def conferir_avulso(docx, csv_resultados):
     corpo = doc.element.body
     if corpo.xpath(".//w:ins|.//w:del|.//w:moveFrom|.//w:commentRangeStart|.//w:commentReference"):
         erros.append("Documento com revisões ou comentários pendentes.")
-    notas = bool(corpo.xpath(".//w:footnoteReference|.//w:endnoteReference"))
-    if notas:
-        avisos.append("Notas de rodapé ou de fim não são lidas. Confira à mão.")
-    if corpo.xpath(".//w:altChunk"):
+    notas = [nota for _, nota in notas_citadas(doc)]
+    if None in notas:
+        avisos.append(f"{notas.count(None)} nota(s) de rodapé ou de fim não puderam ser lidas. "
+                      "Confira à mão.")
+    lidas = [nota for nota in notas if nota is not None]
+    if any(next(nota.iter(*(qn("w:" + n) for n in ("ins", "del", "moveFrom", "commentRangeStart",
+                                                   "commentReference"))), None) is not None for nota in lidas):
+        erros.append("Notas com revisões ou comentários pendentes.")
+    if corpo.xpath(".//w:altChunk") or any(next(nota.iter(qn("w:altChunk")), None) is not None
+                                           for nota in lidas):
         avisos.append("Há conteúdo incorporado que não foi lido. Confira à mão.")
 
     refs, textos, na_lista, houve_lista = Referencias(), [], False, False
@@ -570,6 +577,9 @@ def conferir_avulso(docx, csv_resultados):
             avisos.append(f"{bloco.local} texto em vermelho ou azul. Confira se é marca de rascunho.")
         for certo, problema in (*intervalos(texto, bloco.interno), *porcentagens(texto)):
             anotar(certo, f"{bloco.local} {problema}.")
+        if bloco.nota:
+            textos.append((bloco, texto))
+            continue
         lista = not bloco.interno and TITULO_LISTA.fullmatch(texto)
         if lista:
             na_lista = houve_lista = True
@@ -588,7 +598,7 @@ def conferir_avulso(docx, csv_resultados):
             texto = texto[inicio.end():] if inicio else texto
         textos.append((bloco, texto))
 
-    conferir_textos(textos, refs, valores, anotar, notas)
+    conferir_textos(textos, refs, valores, anotar, bool(notas))
     return list(dict.fromkeys(erros)), list(dict.fromkeys(avisos))
 
 
@@ -613,7 +623,8 @@ def conferir_textos(textos, refs, valores, anotar, notas):
             citacoes |= bool(m["etal"])
             if por_autor and not achadas:
                 primeiro = re.match(SOBRENOME, m["nomes"])[0].casefold()
-                anotar(bool(m["etal"]) and refs.completa(False),
+                # A própria nota pode trazer a referência completa.
+                anotar(bool(m["etal"]) and refs.completa(False) and not bloco.nota,
                        f"{local} citação sem referência [{primeiro} {m['ano']}].")
             return " " if m["etal"] or achadas or por_autor else m[0]
 
@@ -665,10 +676,13 @@ def conferir_textos(textos, refs, valores, anotar, notas):
                 formais.update(chaves)
             return " "
 
+        referencia = bloco.nota and OBRA.search(texto) and re.search(ANO, texto)
         texto = AUTOR.sub(autor, texto)
         texto = SO_ROTULO.sub(" ", texto)
         for padrao, funcao in ((COLCHETES, colchetes), (PARENTESES, parenteses), (ELEVADO, elevado)):
             texto = padrao.sub(funcao, texto)
+        if referencia:
+            continue  # Ano, volume e páginas da obra não vêm do CSV.
         for numero in dict.fromkeys(m[0].strip() for m in VALOR.finditer(texto)):
             if not todas(numero) & valores:
                 anotar(False, f"{local} número {numero} ausente do CSV.")

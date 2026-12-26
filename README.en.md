@@ -79,7 +79,7 @@ In a new Word document, type `1.5 (95% CI 0.8 to 1.2)` and, on another line, `3/
 
 The checker also looks for reversed limits, unmatched citations and references, and draft markers. ERRO marks a contradiction inside the document, such as an estimate outside its own interval. AVISO marks cases with another possible reading and numbers missing from the CSV. Exit codes are 0 for no errors, 1 for findings and 2 for invalid input or read failures.
 
-Use explicit citations such as `[1]`, `[2–4]` or `[LUM]` and a separate `References` heading. The checker recognizes some author-year patterns. It can miss errors and flag correct text. It does not infer the meaning of a sentence or match each number to a particular outcome. It does not read footnotes, headers, footers, equations or figures. Check those, tracked changes and formatting yourself.
+Use explicit citations such as `[1]`, `[2–4]` or `[LUM]` and a separate `References` heading. The checker recognizes some author-year patterns. It can miss errors and flag correct text. It does not infer the meaning of a sentence or match each number to a particular outcome. It reads footnotes and endnotes. It does not read page headers and footers, equations or figures. Check those, tracked changes and formatting yourself.
 
 ## Run individual steps
 

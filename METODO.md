@@ -59,7 +59,7 @@ A porcentagem pode diferir da fração em até meia unidade da última casa. Uma
 
 Separe a bibliografia com o título Referências ou References. O título pode ter número. A lista pode usar `[1]`, `1.`, `(1)`, `[LUM]`, a numeração automática do Word ou autor e ano. Ela termina em outro título, numa tabela ou numa legenda, e o que vem depois é conferido normalmente. Citações por autor são ligadas à entrada que contém o sobrenome e o ano. Sem uma lista reconhecida, sai um único aviso.
 
-O programa não lê notas, cabeçalhos, rodapés, equações nem imagens, e não reconhece realce amarelo. Frases divididas entre parágrafos exigem revisão humana. Ele recusa arquivos com mais de 3 milhões de caracteres, 30 MB de XML ou 500 MB no total depois de descompactados. Para guardar a lista de achados, acrescente `> achados.txt` ao comando. O arquivo sai em UTF-8.
+O programa lê as notas de rodapé e de fim que têm chamada no texto e conta as notas pela ordem das chamadas. Se a numeração do Word recomeçar a cada página ou seção, o número do achado será diferente. Quando a nota traz uma referência completa, com ano e páginas ou DOI, os números dela não são procurados no CSV. O programa não lê o cabeçalho e o rodapé das páginas, equações nem imagens, e não reconhece realce amarelo. Frases divididas entre parágrafos exigem revisão humana. Ele recusa arquivos com mais de 3 milhões de caracteres, 30 MB de XML ou 500 MB no total depois de descompactados. Para guardar a lista de achados, acrescente `> achados.txt` ao comando. O arquivo sai em UTF-8.
 
 ## Entrega de arquivos por papel
 

@@ -17,7 +17,7 @@ A imagem traz as mensagens que o programa devolveu para esse texto.
 
 O programa não usa IA. Depois da instalação, funciona sem internet, e o manuscrito fica no seu computador. É gratuito e de código aberto.
 
-Ainda é uma versão beta e deixa passar erros. Por exemplo, não lê notas de rodapé nem percebe a troca de "a mais" por "a menos" quando os números continuam coerentes. O artigo ainda precisa de leitura humana.
+Ainda é uma versão beta e deixa passar erros. Por exemplo, não percebe a troca de "a mais" por "a menos" quando os números continuam coerentes. O artigo ainda precisa de leitura humana.
 
 Testou no seu artigo? [Conte o que ele errou ou deixou passar](../../issues/new/choose), com uma frase inventada que repita o problema. Não envie trechos do manuscrito, porque a página é pública.
 
@@ -79,7 +79,7 @@ O conferente procura intervalos invertidos, estimativas fora do IC, porcentagens
 
 Num documento novo do Word, digite `1,5 (IC 95% 0,8 a 1,2)` e, em outra linha, `3/10 (40%)`. Salve, feche o Word e rode `conferir`. Devem aparecer dois erros. Os avisos indicam números que não estão no seu CSV.
 
-O programa reconhece alguns formatos de citação e de intervalo. Pode deixar passar erros ou sinalizar texto correto. Um número presente na coluna errada pode passar. Notas de rodapé, cabeçalhos, rodapés, equações e figuras não são lidos. Confira os [formatos e limites](METODO.md#conferência-dos-arquivos).
+O programa reconhece alguns formatos de citação e de intervalo. Pode deixar passar erros ou sinalizar texto correto. Um número presente na coluna errada pode passar. Ele lê notas de rodapé e de fim, mas não lê o cabeçalho e o rodapé das páginas, equações e figuras. Confira os [formatos e limites](METODO.md#conferência-dos-arquivos).
 
 ## Repetir etapas do exemplo
 

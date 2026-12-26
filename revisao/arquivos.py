@@ -53,6 +53,8 @@ def abrir_docx(caminho):
     from docx.opc.exceptions import OpcError
     from lxml.etree import LxmlError
 
+    from .leitor import raizes_notas
+
     caminho = Path(caminho)
     with caminho.open("rb"):  # Falta de arquivo ou de acesso tem mensagem própria.
         pass
@@ -62,9 +64,11 @@ def abrir_docx(caminho):
         xml = sum(p.file_size for p in partes if p.filename.lower().endswith((".xml", ".rels")))
         grande = xml > LIMITE_XML or sum(p.file_size for p in partes) > LIMITE_TOTAL
         doc = None if grande else Document(str(caminho))
-        grande = grande or sum(len(t.text or "") for t in doc.element.body.iter(
+        raizes = [] if grande else [doc.element.body, *raizes_notas(doc).values()]
+        grande = grande or sum(len(t.text or "") for raiz in raizes for t in raiz.iter(
             "{*}t")) > LIMITE_TEXTO
-        spans = [] if grande else doc.element.body.xpath(".//w:gridSpan/@w:val")
+        spans = [] if grande else [v for raiz in raizes for g in raiz.iter("{*}gridSpan")
+                                   for nome, v in g.items() if nome.endswith("}val")]
     except (zipfile.BadZipFile, zlib.error, OpcError, LxmlError, NotImplementedError, RuntimeError,
             AttributeError, LookupError, EOFError, OSError, ValueError, TypeError):
         raise ValueError(f"{caminho.name} não é um DOCX válido ou está danificado. Abra no Word e "
