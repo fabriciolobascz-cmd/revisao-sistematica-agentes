@@ -2,7 +2,26 @@
 
 [Português](README.md) · [Workflow, in Portuguese](METODO.md) · [Tests for 0.2.0-beta, in Portuguese](ESTADO_BETA.md)
 
-This project helps health students and researchers check manuscripts without writing code. The example takes study data from CSV files, runs a meta-analysis and produces a Word document. You can also check your own English or Portuguese DOCX without using a template. The command names and messages are in Portuguese. The program itself does not use AI. The agents are optional instructions for Claude Code and Codex.
+Does your paper have a reversed confidence interval? A percentage that does not match its n? A citation missing from the reference list? This program looks for those errors in your Word file before a journal reviewer finds them.
+
+![Left, four sentences from a fictional manuscript with errors highlighted. Right, the program output with two errors and three warnings.](imagens/demonstracao.en.svg)
+
+The image shows the messages the program returned for that text. Commands and messages are in Portuguese: ERRO means error and AVISO means warning.
+
+## What you get
+
+- A checker for manuscripts in English and Portuguese. You run one command, with no code to write and no template to follow.
+- An example meta-analysis that goes from CSV files to a Word document with a forest plot. We compared its results with the R packages meta and metafor.
+- A tool that compares the spreadsheets of two independent reviewers.
+- An optional [workflow, in Portuguese](METODO.md), for sharing a systematic review between your team and Claude Code or Codex agents.
+
+The program does not use AI. Once installed it works offline, and your manuscript stays on your computer. It is free and open source.
+
+This is still a beta and it misses errors. Your paper still needs a human reader.
+
+Tried it on your paper? [Tell me what it got wrong or missed](../../issues/new/choose), using an invented sentence that shows the problem. Do not paste text from your manuscript, because the page is public.
+
+## About the example
 
 All studies are fictional. Paper gliders illustrate missing data, studies with no events and differences between study results.
 

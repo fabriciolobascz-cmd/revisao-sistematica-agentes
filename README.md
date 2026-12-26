@@ -2,7 +2,26 @@
 
 [English](README.en.md) · [Método](METODO.md) · [Testes da versão 0.2.0-beta](ESTADO_BETA.md)
 
-Para estudantes e pesquisadores da saúde que querem conferir um manuscrito sem programar. O exemplo mostra como passar de planilhas de estudos a um documento do Word com metanálise. Você também pode conferir um DOCX próprio, sem adaptar o texto a um modelo. O programa não usa IA. Os agentes são instruções opcionais para o Claude Code e o Codex.
+Seu artigo tem um intervalo de confiança invertido? Uma porcentagem que não fecha com o n? Uma citação que ficou fora das referências? Este programa procura esses erros no arquivo do Word antes que o revisor da revista os encontre.
+
+![À esquerda, quatro frases de um manuscrito fictício com erros em destaque. À direita, a saída do programa com dois erros e três avisos.](imagens/demonstracao.svg)
+
+A imagem traz as mensagens que o programa devolveu para esse texto.
+
+## O que há aqui
+
+- Um conferidor de manuscritos em português e inglês. Você roda um comando e não precisa escrever código nem seguir um modelo de texto.
+- Uma metanálise de exemplo, que vai das planilhas ao Word com gráfico de floresta. Os resultados foram comparados com os dos pacotes meta e metafor do R.
+- Um comparador para as planilhas de dois avaliadores independentes.
+- Um [roteiro](METODO.md) para dividir uma revisão sistemática entre a equipe e agentes do Claude Code ou do Codex. É opcional.
+
+O programa não usa IA. Depois da instalação, funciona sem internet, e o manuscrito fica no seu computador. É gratuito e de código aberto.
+
+Ainda é uma versão beta e deixa passar erros. Por exemplo, ele acusa `1,5 m (IC 95% 0,8 a 1,2)`, mas não percebe o mesmo erro em `1,5 m a mais (IC 95% 0,8 a 1,2)`. O artigo ainda precisa de leitura humana.
+
+Testou no seu artigo? [Conte o que ele errou ou deixou passar](../../issues/new/choose), com uma frase inventada que repita o problema. Não envie trechos do manuscrito, porque a página é pública.
+
+## Sobre o exemplo
 
 Todos os estudos são fictícios. Usamos planadores de papel para mostrar o que acontece quando falta um dado, um estudo não registra eventos ou os resultados variam de uma pista para outra.
 

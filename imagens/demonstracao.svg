@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<title id="t">Confira os números do artigo antes de submeter</title>
+<desc id="d">Quatro frases fictícias com erros em destaque e a saída do programa, com dois erros e três avisos.</desc>
+<rect width="1280" height="560" fill="#EDF1F2"/>
+<text x="56" y="82" font-size="40" font-weight="700" fill="#17303A">Confira os números do artigo antes de submeter</text>
+<text x="56" y="122" font-size="21" fill="#48616B">Lê o seu Word em português ou inglês, no seu computador, sem usar IA.</text>
+<rect x="56" y="156" width="570" height="326" rx="6" fill="#FFFFFF" stroke="#CBD6DA"/>
+<rect x="654" y="156" width="570" height="326" rx="6" fill="#17303A"/>
+<text x="84" y="196" font-size="16" fill="#5B727B">texto.docx</text>
+<text x="682" y="196" font-size="16" fill="#A9BEC6">O que o programa responde</text>
+<text x="84" y="238" font-size="20" font-family="Georgia, Times New Roman, serif" fill="#17303A">A diferença média de alcance foi de</text>
+<text x="84" y="264" font-size="20" font-family="Georgia, Times New Roman, serif" fill="#17303A"><tspan fill="#B23524" font-weight="700">1,5 m (IC 95% 0,8 a 1,2)</tspan>.</text>
+<text x="84" y="306" font-size="20" font-family="Georgia, Times New Roman, serif" fill="#17303A">O tempo de voo aumentou 0,4 s (IC 95% <tspan fill="#B23524" font-weight="700">0,9 a 0,1</tspan>).</text>
+<text x="84" y="348" font-size="20" font-family="Georgia, Times New Roman, serif" fill="#17303A">Acertaram o alvo <tspan fill="#8F6400" font-weight="700">3/10 (40%)</tspan>.</text>
+<text x="84" y="390" font-size="20" font-family="Georgia, Times New Roman, serif" fill="#17303A">O resultado repete o de um estudo anterior</text>
+<text x="84" y="416" font-size="20" font-family="Georgia, Times New Roman, serif" fill="#17303A"><tspan fill="#8F6400" font-weight="700">(Silva, 2020)</tspan>.</text>
+<text x="682" y="238" font-size="16" font-family="Consolas, Menlo, monospace" fill="#E8F0F2"><tspan fill="#FF9C8C" font-weight="700">ERRO</tspan> | §2 estimativa 1,5 fora do intervalo</text>
+<text x="682" y="262" font-size="16" font-family="Consolas, Menlo, monospace" fill="#E8F0F2">(0,8 a 1,2).</text>
+<text x="682" y="304" font-size="16" font-family="Consolas, Menlo, monospace" fill="#E8F0F2"><tspan fill="#FF9C8C" font-weight="700">ERRO</tspan> | §3 intervalo invertido (0,9 a 0,1).</text>
+<text x="682" y="346" font-size="16" font-family="Consolas, Menlo, monospace" fill="#E8F0F2"><tspan fill="#F3C764" font-weight="700">AVISO</tspan> | §4 porcentagem 40% incompatível com 3/10.</text>
+<text x="682" y="388" font-size="16" font-family="Consolas, Menlo, monospace" fill="#E8F0F2"><tspan fill="#F3C764" font-weight="700">AVISO</tspan> | §5 citação sem referência [silva 2020].</text>
+<text x="682" y="430" font-size="16" font-family="Consolas, Menlo, monospace" fill="#E8F0F2"><tspan fill="#F3C764" font-weight="700">AVISO</tspan> | §7 referência sem citação reconhecida.</text>
+<text x="56" y="520" font-size="17" fill="#48616B">Versão beta. Dados fictícios.</text>
+</svg>
