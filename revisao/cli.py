@@ -48,13 +48,16 @@ def conferir(*args):
 
 
 def exemplo():
+    from .sintese import exportar
+
     origem, saida = Path("exemplo"), Path("saida")
     saida.mkdir(exist_ok=True)
     resultados, docx = saida / "resultados.csv", saida / "manuscrito.docx"
-    modelo = origem / "manuscrito.txt"
-    analisar(origem / "estudos.csv", resultados)
+    modelo = origem / "sintese.txt"
+    exportar(origem / "voos.csv", resultados, origem / "estudos.csv")
     gerar(modelo, resultados, docx)
     print("Exercício fictício | saida/resultados.csv | saida/manuscrito.docx")
+    print("Exclusões e retiradas em saida/relatorio.txt | Gráfico em saida/floresta.svg e .png")
     return conferir(docx, resultados, modelo, origem / "revista.toml")
 
 

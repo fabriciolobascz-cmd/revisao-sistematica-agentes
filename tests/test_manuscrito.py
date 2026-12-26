@@ -19,7 +19,9 @@ LIMITES = Path("exemplo/revista.toml")
 def exemplo(tmp_path, monkeypatch):
     shutil.copytree("exemplo", tmp_path / "exemplo")
     monkeypatch.chdir(tmp_path)
-    assert main(["exemplo"]) == 0
+    DOC.parent.mkdir()
+    assert main(["analisar", "exemplo/estudos.csv", str(CSV)]) == 0
+    assert main(["gerar", str(MODELO), str(CSV), str(DOC)]) == 0
     return Document(DOC)
 
 
@@ -121,4 +123,38 @@ def test_documento_fora_do_formato(exemplo):
     exemplo.save(DOC)
     assert conferir() == 1
     DOC.write_bytes(b"invalido")
+    assert conferir() == 2
+
+
+def test_exemplo_completo(tmp_path, monkeypatch, capsys):
+    shutil.copytree("exemplo", tmp_path / "exemplo")
+    monkeypatch.chdir(tmp_path)
+    assert main(["exemplo"]) == 0
+    cmd = ["conferir_manuscrito", str(DOC), str(CSV), "exemplo/sintese.txt", str(LIMITES)]
+    doc = Document(DOC)
+    assert len(doc.inline_shapes) == 1
+    tabela = doc.tables[0]
+    assert len(tabela.rows) == 4
+    assert tabela.cell(2, 3).text == "-0,31 a 2,12"
+    assert numeros(CSV)["aros"] == "4,33"
+    tabela.cell(2, 3).text = "0,31 a 2,12"
+    doc.save(DOC)
+    assert main(cmd) == 1
+    assert "número aleatorio_inf" in capsys.readouterr().out
+    tabela.cell(2, 3).text = "-0,31 a 2,12"
+    doc.save(DOC)
+    assert main(cmd) == 0
+    tabela.cell(2, 0).add_paragraph("nota")
+    doc.save(DOC)
+    assert main(cmd) == 1
+    assert "parágrafos extras" in capsys.readouterr().out
+    assert main(["exemplo"]) == 0
+    Path("saida/floresta.png").write_bytes(b"outra figura")
+    assert main(cmd) == 1
+    assert "Figura diferente" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("trecho", ["| sem fim", "| a | b |\n| a | b | c |"])
+def test_modelo_tabela_invalida(exemplo, trecho):
+    MODELO.write_text(MODELO.read_text(encoding="utf-8") + "\n" + trecho, encoding="utf-8")
     assert conferir() == 2

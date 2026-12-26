@@ -6,7 +6,7 @@ from PIL import Image
 
 from revisao.cli import main
 from revisao.dados import numeros
-from revisao.floresta import floresta
+from revisao.floresta import floresta, fonte_png
 from revisao.metanalise import CAMPOS
 from revisao.sintese import exportar
 
@@ -30,6 +30,20 @@ def test_figura_individual():
     assert "A &amp; B" in svg and "polygon" not in svg
     with pytest.raises(ValueError):
         floresta([], {})
+
+
+def test_fonte_alternativa(monkeypatch):
+    from PIL import ImageFont
+    original = ImageFont.truetype
+
+    def sem_arquivo(fonte, *args, **kwargs):
+        if isinstance(fonte, str):
+            raise OSError("Fonte ausente")
+        return original(fonte, *args, **kwargs)
+
+    monkeypatch.setattr(ImageFont, "truetype", sem_arquivo)
+    assert not fonte_png()[1]
+    assert "Véu" in floresta([("Véu", 1, 0, 2)], {})[0]
 
 
 def test_sem_estimativas(tmp_path):

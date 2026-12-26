@@ -6,8 +6,10 @@ from itertools import zip_longest
 from pathlib import Path
 
 from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
+from docx.table import Table
 
 from .dados import numeros
 
@@ -28,6 +30,15 @@ def modelo(arquivo, valores):
         if not linha:
             continue
         estilo = "Normal"
+        if linha.startswith("|"):
+            estilo = "Tabela"
+            if not linha.endswith("|") or linha.count("|") < 3:
+                raise ValueError(f"Linha {n} de tabela incompleta.")
+            if linhas and linhas[-1][0] == estilo and linhas[-1][1].count("|") != linha.count("|"):
+                raise ValueError(f"Linha {n} de tabela com número diferente de colunas.")
+            linha = "|" + "|".join(c.strip() for c in linha[1:-1].split("|")) + "|"
+        elif linha == "!floresta":
+            estilo = "Figura"
         for prefixo, nome in (("# ", "Title"), ("## ", "Heading 1")):
             if linha.startswith(prefixo):
                 estilo, linha = nome, linha[len(prefixo):].strip()
@@ -89,8 +100,37 @@ def gerar(arquivo, csv, destino):
                     del fontes.attrib[atributo]
     for borda in doc.styles["Title"].element.xpath("./w:pPr/w:pBdr/w:bottom"):
         borda.set(qn("w:val"), "nil")
+    tabela = None
     for estilo, texto, _ in modelo(arquivo, numeros(csv)):
+        if estilo == "Tabela":
+            campos = texto[1:-1].split("|")
+            cabecalho = tabela is None
+            if cabecalho:
+                tabela = doc.add_table(rows=0, cols=len(campos))
+                tabela.style = "Light Shading Accent 1"
+                if len(campos) == 4:
+                    tabela.autofit = False
+                    for coluna, largura in zip(tabela.columns, (2.55, .85, 1.25, 1.85)):
+                        coluna.width = Inches(largura)
+            for j, (celula, campo) in enumerate(zip(tabela.add_row().cells, campos)):
+                p = celula.paragraphs[0]
+                p.alignment = WD_ALIGN_PARAGRAPH.RIGHT if j else WD_ALIGN_PARAGRAPH.LEFT
+                p.paragraph_format.space_before = Pt(3)
+                p.paragraph_format.space_after = Pt(3)
+                for trecho, cor in trechos(campo):
+                    run = p.add_run(trecho)
+                    run.bold = cabecalho
+                    if not cabecalho or cor != "000000":
+                        run.font.color.rgb = RGBColor.from_string(cor)
+            continue
+        depois_da_tabela = tabela is not None
+        tabela = None
+        if estilo == "Figura":
+            doc.add_picture(str(Path(csv).with_name("floresta.png")), width=Inches(6.5))
+            continue
         p = doc.add_paragraph(style=estilo)
+        if depois_da_tabela:
+            p.paragraph_format.space_before = Pt(6)
         for trecho, cor in trechos(texto):
             p.add_run(trecho).font.color.rgb = RGBColor.from_string(cor)
     doc.save(destino)
@@ -98,6 +138,28 @@ def gerar(arquivo, csv, destino):
 
 def cor_direta(run):
     return str(run.font.color.rgb)
+
+
+def conteudo(doc, csv, erros):
+    """Percorra parágrafos, linhas de tabela e figura na ordem em que foram salvos."""
+    for bloco in doc.iter_inner_content():
+        if isinstance(bloco, Table):
+            for linha in bloco.rows:
+                celulas = linha.cells
+                if any(len(c.paragraphs) != 1 or c.tables for c in celulas):
+                    erros.append("Tabela com parágrafos extras ou tabela interna.")
+                texto = "|" + "|".join(c.text.strip() for c in celulas) + "|"
+                runs = [r for c in celulas for p in c.paragraphs for r in p.runs]
+                yield "Tabela", texto, runs
+        elif bloco._p.xpath(".//w:drawing"):
+            ids = bloco._p.xpath(".//a:blip/@r:embed")
+            if (len(ids) != 1 or bloco.text.strip()
+                    or ids[0] not in doc.part.related_parts
+                    or doc.part.related_parts[ids[0]].blob != Path(csv).with_name("floresta.png").read_bytes()):
+                erros.append("Figura diferente de floresta.png ou com texto extra.")
+            yield "Figura", "", bloco.runs
+        else:
+            yield bloco.style.name, bloco.text.strip(), bloco.runs
 
 
 def contar(doc):
@@ -123,23 +185,25 @@ def conferir_manuscrito(docx, csv, arquivo, revista):
     linhas = modelo(arquivo, valores)
     doc = Document(docx)
     erros = []
-    if doc.element.body.xpath(".//w:tbl|.//w:ins|.//w:del|.//w:drawing|.//w:hyperlink|.//w:sdt"):
+    if doc.element.body.xpath(".//w:ins|.//w:del|.//w:tbl//w:drawing|.//w:hyperlink|.//w:sdt"):
         erros.append("Formato fora do modelo. Use parágrafos simples sem revisões pendentes.")
     citadas, referencias = set(), Counter()
     na_lista = False
-    for i, (p, linha) in enumerate(zip_longest(doc.paragraphs, linhas), 1):
-        if p is None:
+    for i, (bloco, linha) in enumerate(zip_longest(conteudo(doc, csv, erros), linhas), 1):
+        if bloco is None:
             erros.append(f"§{i} ausente no DOCX.")
             continue
-        texto = p.text.strip()
-        if linha is None or p.style.name != linha[0]:
+        estilo, texto, runs = bloco
+        if linha is None or estilo != linha[0]:
             erros.append(f"§{i} fora da estrutura do modelo.")
+        elif estilo == "Tabela" and texto != linha[1]:
+            erros.append(f"§{i} linha da tabela diferente do modelo e do CSV.")
         chaves = linha[2] if linha else []
         for chave, obtido in zip_longest(chaves, NUMERO.findall(texto)):
             if chave is None or valores[chave] != obtido:
                 erros.append(f"§{i} número {chave or 'extra'}: CSV {valores.get(chave, '—')}, "
                              f"DOCX {obtido or 'ausente'}.")
-        cores = {cor_direta(r) for r in p.runs if r.text.strip()}
+        cores = {cor_direta(r) for r in runs if r.text.strip()}
         if cores & {VERMELHO, "FF0000"}:
             erros.append(f"§{i} nota vermelha.")
         if cores & {AZUL, "0000FF"}:
@@ -151,7 +215,7 @@ def conferir_manuscrito(docx, csv, arquivo, revista):
         if re.search(r"[\[\]]", CITACAO.sub("", texto)):
             erros.append(f"§{i} chave bibliográfica inválida.")
         if texto == FIM:
-            if na_lista or p.style.name != "Heading 1":
+            if na_lista or estilo != "Heading 1":
                 erros.append(f"§{i} seção de referências inválida.")
             na_lista = True
         elif na_lista:

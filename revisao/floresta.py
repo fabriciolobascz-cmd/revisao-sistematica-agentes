@@ -1,7 +1,17 @@
 """A mesma geometria em SVG para leitura e em PNG para o Word."""
+import unicodedata
 from xml.etree.ElementTree import Element, SubElement, tostring
 
 from PIL import Image, ImageDraw, ImageFont
+
+
+def fonte_png():
+    for nome in ("Arial.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf"):
+        try:
+            return ImageFont.truetype(nome, 38), True
+        except OSError:
+            continue
+    return ImageFont.load_default(size=38), False
 
 
 def floresta(estudos, valores):
@@ -19,13 +29,15 @@ def floresta(estudos, valores):
     SubElement(svg, "rect", width="100%", height="100%", fill="white")
     imagem = Image.new("RGB", (largura*2, altura*2), "white")
     tela = ImageDraw.Draw(imagem)
-    fonte = ImageFont.load_default(size=38)
+    fonte, acentos = fonte_png()
     tinta, verde, cinza = "#18324a", "#007067", "#bfccd5"
 
     def texto(x, y, s, cor=tinta, direita=False):
         attrs = {"font-family": "Arial, sans-serif", "font-size": "19",
                  "text-anchor": "end" if direita else "start"}
         SubElement(svg, "text", x=str(x), y=str(y+6), fill=cor, **attrs).text = s
+        if not acentos:
+            s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
         tela.text((2*x, 2*y), s, font=fonte, fill=cor, anchor="rm" if direita else "lm")
 
     def linha(x, y, xf, yf, cor, espessura=2):

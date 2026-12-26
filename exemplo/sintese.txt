@@ -1,0 +1,17 @@
+# A dobra Nuvilha em planadores de papel
+Este exercício usa dados fictícios. Comparamos a dobra Nuvilha com a asa plana em duas séries independentes de voos.
+## Contagens por pista
+Nos {{estudos}} estudos [LUM] [TRI] [ZUN], a dobra teve em média {{aros}} aros atravessados e {{alvos}} alvos atingidos a mais por pista. Cada pista teve o mesmo peso.
+## Distância e acerto do alvo
+Na segunda série [VOO], calculamos a diferença de médias (DM) da distância em metros e a razão de riscos (RR) de acerto. Os intervalos de confiança (IC) são de {{nivel}}.
+| Medida e modelo | Estudos | Estimativa | IC |
+| DM, efeito comum | {{k_dm}} | {{comum}} | {{comum_inf}} a {{comum_sup}} |
+| DM, efeitos aleatórios | {{k_dm}} | {{aleatorio}} | {{aleatorio_inf}} a {{aleatorio_sup}} |
+| RR, Mantel-Haenszel | {{k_rr}} | {{rr}} | {{rr_inf}} a {{rr_sup}} |
+A heterogeneidade da DM foi de I² = {{i_quadrado}} e τ² = {{tau_quadrado}} m². O intervalo de predição vai de {{pred_inf}} a {{pred_sup}} m.
+!floresta
+## Referências
+[LUM] Lumavo. Pista de bruma baixa.
+[TRI] Trivelo. Pista de vento de lado.
+[ZUN] Zunira. Pista de névoa alta.
+[VOO] Caderno fictício de distâncias e acertos por planador.

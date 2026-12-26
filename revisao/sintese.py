@@ -24,6 +24,8 @@ def exportar(arquivo, destino, contagens=None):
         gravar = csv.writer(saida)
         if not contagens:
             gravar.writerow(["chave", "valor"])
+        else:
+            gravar.writerow(["nivel", "95%"])
         for chave, valor in valores.items():
             formato = str(valor) if chave.startswith("k_") else f"{valor:.2f}"
             gravar.writerow([chave, formato + ("%" if chave == "i_quadrado" else "")])
