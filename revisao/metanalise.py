@@ -148,7 +148,10 @@ def sintetizar(linhas):
 def analisar_meta(arquivo):
     linhas, exclusoes = ler_estudos(arquivo)
     valores, estudos, avisos = sintetizar(linhas)
-    relatorio = ["Exclusões", *(exclusoes or ["Nenhuma."]), "", "Síntese"]
+    relatorio = ["DM = diferença de médias (A menos B). RR = razão de riscos (A sobre B).",
+                 "Os limites inf e sup indicam intervalos de 95%. I² em porcentagem.",
+                 "O intervalo de predição (pred) exige pelo menos três estudos.",
+                 "", "Exclusões", *(exclusoes or ["Nenhuma."]), "", "Síntese"]
     for i in range(-1, len(linhas)):
         if i >= 0:
             relatorio.extend(["", "Sem " + linhas[i]["estudo"]])

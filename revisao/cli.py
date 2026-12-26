@@ -20,6 +20,7 @@ def argumentos(argv):
     sub.add_parser("exemplo", help="Recriar o exemplo fictício em saida/")
     for nome, campos in {
         "analisar": "estudos resultados",
+        "metanalise": "estudos resultados",
         "gerar": "modelo resultados docx",
         "contar": "docx",
         "conferir_manuscrito": "docx resultados modelo revista",
@@ -71,6 +72,9 @@ def main(argv=None):
             return exemplo()
         if a.acao == "analisar":
             analisar(a.estudos, a.resultados)
+        elif a.acao == "metanalise":
+            from .sintese import exportar
+            print(exportar(a.estudos, a.resultados), end="")
         elif a.acao == "gerar":
             gerar(a.modelo, a.resultados, a.docx)
         elif a.acao == "contar":

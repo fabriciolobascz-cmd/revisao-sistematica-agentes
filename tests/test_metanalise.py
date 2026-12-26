@@ -25,7 +25,6 @@ def test_referencia_r(tmp_path, ref):
     esperado = {k: float(v) for k, v in ref.items() if k != "caso" and v}
     assert set(obtido) == set(esperado)
     for k, v in esperado.items():
-        print(caso, k, abs(obtido[k] - v))
         assert obtido[k] == pytest.approx(v, abs=1e-8, rel=0)
 
 
