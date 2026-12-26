@@ -1,4 +1,6 @@
-# Estado da versão 0.2.0-beta
+# Estado da versão 0.2.1-beta
+
+A 0.2.1 muda só a leitura de diferenças escritas em palavras, como "1,5 m a mais". Os cálculos e os demais resultados abaixo são da 0.2.0.
 
 Em 26/12/2026, testamos o pacote no Windows em duas cópias extraídas de um ZIP, sem a pasta do Git. Cada cópia recebeu um ambiente virtual novo e a instalação com `python -m pip install ".[teste]"`. Rodamos o Python em modo isolado (`-I`) e conferimos que o módulo veio da instalação. O `pip check` não encontrou dependências quebradas.
 

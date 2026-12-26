@@ -47,7 +47,7 @@ Sem modelo, `conferir` lê parágrafos, tabelas, caixas de texto e controles de 
 
 | O que é conferido | Exemplos que geram erro | Quando vira aviso |
 | --- | --- | --- |
-| Estimativa e IC com nível | `DM −3,1 (IC 95% −2,3 a 0,4)`, `RR 1.5 (95% CI from 0.8 to 1.2)` | Falta a sigla ou o nível do IC, a unidade muda, há vários intervalos ou não está claro qual número é a estimativa |
+| Estimativa e IC com nível | `DM −3,1 (IC 95% −2,3 a 0,4)`, `RR 1.5 (95% CI from 0.8 to 1.2)`, `foi 1,5 m a mais (IC 95% 0,8 a 1,2)` | Falta a sigla ou o nível do IC, a unidade muda, há vários intervalos ou não está claro qual número é a estimativa |
 | Limites do IC | `IC 95% 1,2 a 0,8` | O trecho seguinte muda o sentido do intervalo |
 | Contagem e porcentagem | `3/10 (40%)`, `3 de 10 (40%)`, `40% (3/10)` | n maior que N, porcentagem truncada, escore, dose, razão ou possível data |
 | Colunas de tabela | `RR (IC 95%)` com `1,5 (0,8 a 1,2)`, `Estimativa` ao lado de `IC 95%`, `n/N` ao lado de `%` | O cabeçalho não diz qual é a medida |

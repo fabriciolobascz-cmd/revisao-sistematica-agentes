@@ -92,6 +92,89 @@ Perda de 1 200 mL (IC 95% 1 100 a 1 300).
 Área de 10 m² e volume de 10³ mL.
 """.strip().splitlines()
 
+# Diferenças escritas com "a mais", "menor", "longer" e semelhantes.
+COMPARADAS_CERTAS = """
+Os planadores voaram 1,5 m a mais (IC 95% 0,8 a 2,2).
+Os planadores voaram 1,5 m a menos (IC 95% −1,8 a −1,2).
+Os planadores voaram 1,5 m a menos (IC 95% 1,2 a 1,8).
+O risco foi 25% menor (IC 95% 0,6 a 0,9).
+O risco foi 25% menor (IC 95% 10% a 40%).
+O risco foi 1,5 vezes maior (IC 95% 1,1 a 2,0).
+A chance foi 2 vezes maior (IC 95% 2,1 a 4,0).
+A resposta foi 2 a 3 dias mais longa (IC 95% 1,1 a 1,9).
+RR 1,2 para cada 10 anos a mais (IC 95% 1,1 a 1,3).
+O risco dobrou com 5 anos a mais (IC 95% 1,1 a 3,0).
+Voaram 5,0 m, 1,5 m a mais (IC 95% 4,1 a 5,9).
+Voaram 1,5 m a mais que o controle (IC 95% 0,8 a 2,2).
+Voaram 1,5 m a mais do que a média do grupo controle (IC 95% 4,1 a 5,9).
+Ficou 2 dias a mais (RR 1,5; IC 95% 1,1 a 1,9).
+Durou 2 dias a mais (p = 0,03; IC 95% 1,1 a 2,9).
+Durou 1,5 dia a mais (IC 95% 12 a 48 horas).
+Voaram 1,5 m a mais (IC 95% 80 a 220 cm).
+Durou 2 dias a mais (IC 95% 1,1 a 1,9 para a razão).
+Stay was 1.5 days shorter (95% CI -2.2 to -0.8).
+Stay was 1.5 days longer (95% CI 0.8 to 2.2).
+Risk was 20% lower (95% CI 0.7 to 0.9).
+Risk was 3 times higher (95% CI 1.8 to 5.0).
+Patients 10 years older (95% CI 1.1 to 1.4) had more events.
+Scores were 3 points higher in the control group (95% CI 1 to 5).
+OR 1.3 per 5 kg more (95% CI 1.1 to 1.5).
+O log foi 0,4 maior (IC 95% 1,1 a 2,0).
+O colesterol foi 12 mg/dL menor (IC 95% −20 a −4).
+O grupo A foi 3 anos mais velho (IC 95% 0,5 a 5,5).
+A pressão foi 4 mmHg menor (IC 95% −7 a −1).
+A pressão caiu 4 mmHg a mais (IC 95% 1 a 7).
+O custo foi 1.200 reais maior (IC 95% 800 a 1.600).
+A dose foi 0,5 U/kg menor (IC 95% 0,2 a 0,8).
+O peso foi 2,3 kg maior, com IC 95% de 1,1 a 3,5.
+O tempo foi 1,5 h menor [IC 95%: −2,5; −0,5].
+A sobrevida foi 2 meses mais longa (IC 99% −1 a 5).
+A mortalidade foi 2 pontos percentuais menor (IC 95% −5 a 1).
+Cada paciente ficou 1 dia a menos (IC 95% 0 a 2).
+O escore foi 0,3 inferior (IC 95% −0,5 a −0,1).
+O grupo foi 2 vezes menor (IC 95% 0,3 a 0,8).
+Os homens foram 5 cm mais altos (IC 95% 3 a 7).
+Cholesterol was 10 mg/dL lower (95% CI, -18 to -2).
+Stay was reduced by 1.1 days more (95% CI 0.2 to 2.0).
+Assembly was 3 hours faster (95% CI 1 to 5 hours).
+Mean age was 4 years younger (95% CI 2 to 6).
+The wide-wing group stayed 0.5 days less (95% CI -1.0 to 0.0).
+Cost was 1,200 dollars higher (95% CI 800 to 1,600).
+Mortality was 12% vs 15%, 3% lower (95% CI -8% to 2%).
+Calcium was 0.2 mmol/L lower (95% CI 0.1 to 0.3 mmol/L).
+A diferença foi 2 h, 3 h a menos (IC 95% 1 a 5).
+""".strip().splitlines()
+
+COMPARADAS_ERRADAS = """
+Os planadores voaram 1,5 m a mais (IC 95% 0,8 a 1,2).
+Os planadores voaram 1,5 m a menos (IC 95% −1,2 a −0,8).
+Os planadores voaram 1,5 m a menos (IC 95% 0,8 a 1,2).
+A internação foi 2 dias menor (IC 95% 0,5 a 1,5).
+A internação durou 2 dias a mais, IC 95% 0,5 a 1,5.
+O colesterol foi 12 mg/dL mais alto (IC 95% 2 a 8).
+A montagem foi 1,5 hora mais rápida (IC 95%: 2 a 4).
+Stay was 1.5 days longer (95% CI 0.8 to 1.2).
+Gliders flew 1.5 m farther (95% CI 0.8 to 1.2).
+Pain was 3 points lower (95% CI -2 to -1).
+It lasted 2 hours less (95% CI 3 to 5).
+O grupo A teve 1,5 ponto a mais (IC 95% 0,8 a 1,2).
+A pressão foi 4 mmHg menor (IC 95% −3 a −1).
+O peso foi 2,3 kg maior, com IC 95% de 3,1 a 4,5.
+O tempo foi 1,5 h menor [IC 95%: −3,5; −2,5].
+Os homens foram 5 cm mais altos (IC 95% 6 a 7).
+Cholesterol was 10 mg/dL lower (95% CI, -8 to -2).
+Mean age was 4 years younger (95% CI 5 to 6).
+Calcium was 0.2 mmol/L lower (95% CI 0.3 to 0.5 mmol/L).
+A sobrevida foi 2 meses mais longa (IC 95% 3 a 5).
+""".strip().splitlines()
+
+COMPARADAS_DUVIDA = """
+Voaram 1,5 m a mais que o controle (IC 95% 0,8 a 1,2).
+Scores were 3 points higher in the control group (95% CI 4 to 5).
+O risco foi 25% menor (IC 95% 30% a 40%).
+Eram 1,5 m a mais em média, 2,5 m a mais (IC 95% 0,8 a 1,2).
+""".strip().splitlines()
+
 CORRETAS_EN = """
 RR 1.0 (P = 0.70; 95% CI 0.8 to 1.2).
 HR 1.0 (n = 340; 95% CI 0.8 to 1.2).
@@ -215,13 +298,13 @@ def achados(pasta, frase, lista):
 
 
 @pytest.mark.parametrize("lista", LISTAS)
-@pytest.mark.parametrize("frase", CORRETAS_PT + CORRETAS_EN)
+@pytest.mark.parametrize("frase", CORRETAS_PT + CORRETAS_EN + COMPARADAS_CERTAS)
 def test_correta_sem_erro(pasta, frase, lista):
     erros, _ = achados(pasta, frase, LISTAS[lista])
     assert not erros
 
 
-@pytest.mark.parametrize("esperado,frase", ERRADAS)
+@pytest.mark.parametrize("esperado,frase", ERRADAS + [(F, f) for f in COMPARADAS_ERRADAS])
 def test_errada_com_erro(pasta, esperado, frase):
     erros, _ = achados(pasta, frase, LISTAS["numeros"])
     assert len(erros) == 1 + (frase == "Outros confirmaram [2–4].")
@@ -238,3 +321,9 @@ def test_duvida_vira_aviso(pasta, frase, trecho):
     erros, avisos = achados(pasta, frase, LISTAS["numeros"])
     assert not erros
     assert any(trecho in a for a in avisos)
+
+@pytest.mark.parametrize("frase", COMPARADAS_DUVIDA)
+def test_diferenca_em_palavras_vira_aviso(pasta, frase):
+    erros, avisos = achados(pasta, frase, LISTAS["numeros"])
+    assert not erros
+    assert any(F in a for a in avisos)

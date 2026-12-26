@@ -1,6 +1,6 @@
 # Systematic reviews with AI agents
 
-[Português](README.md) · [Workflow, in Portuguese](METODO.md) · [Tests for 0.2.0-beta, in Portuguese](ESTADO_BETA.md)
+[Português](README.md) · [Workflow, in Portuguese](METODO.md) · [Tests for 0.2.1-beta, in Portuguese](ESTADO_BETA.md)
 
 Does your paper have a reversed confidence interval? A percentage that does not match its n? A citation missing from the reference list? This program looks for those errors in your Word file before a journal reviewer finds them.
 

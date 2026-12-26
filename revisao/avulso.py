@@ -51,6 +51,20 @@ ESTATISTICA = re.compile(
 ESTIMATIVA = re.compile(
     rf"(?P<sinal>[+\-–]\s?)?{INICIO_N}(?P<est>{DIG}){FIM_N}\s*(?P<un>{UNIDADE})?\s*"
     r"(?P<abre>[,;:]?\s*[(\[]?\s*(?i:(?:com|with|e|and)\s+)?(?i:(?:um|a|o|the)\s+)?)$")
+# Diferenças em palavras, como "1,5 m a mais (IC 95% ...)" e "2 days longer (95% CI ...)".
+COMPARACAO = (r"(?i:a (?:mais|menos)|(?:mais|menos)(?: (?!que\b|do\b|de\b)[^\W\d_]+)?|maior(?:es)?|"
+              r"menor(?:es)?|superior(?:es)?|inferior(?:es)?|(?:more|less)(?: (?!than\b)[^\W\d_]+)?|"
+              r"fewer|higher|lower|greater|larger|smaller|longer|shorter|faster|slower|farther|further|"
+              r"earlier|later|older|younger|heavier|lighter|better|worse)(?!\w)")
+ALVO = (r"(?i:que|do que|than|em relação|compared|versus|vs\.?|de|of|no|na|nos|nas|in|on|for|com|with|"
+        r"para|entre|among)(?: [^\W\d_]+(?:-[^\W\d_]+)*){1,9}")
+COMPARADA = re.compile(
+    rf"(?P<sinal>[+\-–]\s?)?{INICIO_N}(?P<est>{DIG}){FIM_N}\s*(?P<un>{UNIDADE})?\s*{COMPARACAO}"
+    rf"(?P<alvo> {ALVO})?\s*[,;:]?\s*[(\[]?\s*(?i:(?:com|with)\s+)?(?i:(?:um|a|o|the)\s+)?$")
+# Verbos que introduzem a diferença. Sem um deles, o número pode ser outra coisa.
+VERBO = re.compile(r"(?i)(?<!\w)(?:foi|foram|was|were|is|é|[^\W\d_]+(?:ou|aram|eram|iram|eu|iu|ed)|"
+                   r"flew|ran|took|had|teve|spent|slept|lost|grew|fell|rose)(?: de)?\s*$")
+FAIXA_ANTES = re.compile(rf"\d\s*(?:{UNIDADE})?\s*(?:{SEPARA}|(?i:ou|or))\s*$")
 SIGLAS_EFEITO = r"(?:a?RR|RRa|a?OR|ORa|a?HR|HRa|RC|RP|DMP|DMS|DM|SMD|WMD|MD|RD|IRR)"
 NOMES_EFEITO = (
     r"(?i:risk ratio|odds ratio|hazard ratio|rate ratio|relative risk|risco relativo|"
@@ -248,6 +262,21 @@ def estimativa(antes, inicio_do_texto):
     return sinal.strip() + m["est"], un, segura, dois
 
 
+def comparada(antes):
+    """Ache a diferença escrita com "a mais", "menor", "longer" e semelhantes."""
+    m = COMPARADA.search(antes)
+    if not m:
+        return None
+    prefixo, un = antes[:m.start()], (m["un"] or "").strip()
+    if FORA.search(prefixo) or FAIXA_ANTES.search(prefixo):
+        return None
+    # Com porcentagem ou "vezes", o intervalo pode ser o da razão. Depois de "que o
+    # controle", pode ser o do controle. Nesses casos a contradição fica como dúvida.
+    segura = bool(VERBO.search(prefixo)) and not m["alvo"] and un not in (
+        "%", "vezes", "times", "fold") and not OUTRA_ESCALA.search(prefixo[-60:])
+    return (m["sinal"] or "").strip() + m["est"], un, segura, True
+
+
 def intervalos(texto, interno=False):
     """Devolva pares (é erro, descrição)."""
     texto = normalizar(texto)
@@ -271,7 +300,10 @@ def intervalos(texto, interno=False):
             certo = False  # O trecho seguinte pode mudar a que o intervalo se refere.
         if m["sep"] == "," and not (re.match(r"\s*(?:[)\].;:]|,(?!\s*\d)|$)", depois)):
             certo = False
-        achado = estimativa(texto[max(0, m.start() - 160):m.start()], m.start() <= 160)
+        antes = texto[max(0, m.start() - 160):m.start()]
+        achado = estimativa(antes, m.start() <= 160)
+        em_palavras = None if achado else comparada(antes)
+        achado = achado or em_palavras
         problema = avaliar(None, m["inf"], m["sup"])
         if problema:
             yield certo, problema
@@ -282,6 +314,8 @@ def intervalos(texto, interno=False):
         problema = avaliar(est, m["inf"], m["sup"], dois)
         porcento = "%" in (m["uinf"] or "") or usup == "%"
         combina = (un == "%") == porcento and (not usup or usup in ("%", un))
+        if em_palavras and un in ("%", "vezes", "times", "fold") and not porcento:
+            continue  # "25% menor (IC 95% 0,6 a 0,9)" traz o IC da razão.
         if problema:
             yield certo and segura and combina, problema
     if interno:

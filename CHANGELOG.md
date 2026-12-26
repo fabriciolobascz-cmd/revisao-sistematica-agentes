@@ -1,5 +1,10 @@
 # Histórico de alterações
 
+## 0.2.1-beta (26/12/2026)
+
+- `conferir` passou a comparar com o IC as diferenças escritas em palavras, como `1,5 m a mais (IC 95% 0,8 a 1,2)`, `2 dias menor` e `3 points higher`. Aceita `1,5 m a menos` com limites negativos. Se houver texto como "que o controle" antes do IC, ou se a diferença estiver em porcentagem, o achado sai como AVISO.
+- Os READMEs ganharam uma demonstração na abertura.
+
 ## 0.2.0-beta (26/12/2026)
 
 - O exemplo passou a calcular a diferença de médias e a razão de riscos em estudos fictícios, com relatório de exclusões e retirada de um estudo por vez. A tabela e o gráfico entram no DOCX.

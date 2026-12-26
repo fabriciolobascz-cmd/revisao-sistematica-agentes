@@ -1,6 +1,6 @@
 # Revisão sistemática com agentes de IA
 
-[English](README.en.md) · [Método](METODO.md) · [Testes da versão 0.2.0-beta](ESTADO_BETA.md)
+[English](README.en.md) · [Método](METODO.md) · [Testes da versão 0.2.1-beta](ESTADO_BETA.md)
 
 Seu artigo tem um intervalo de confiança invertido? Uma porcentagem que não fecha com o n? Uma citação que ficou fora das referências? Este programa procura esses erros no arquivo do Word antes que o revisor da revista os encontre.
 
@@ -17,7 +17,7 @@ A imagem traz as mensagens que o programa devolveu para esse texto.
 
 O programa não usa IA. Depois da instalação, funciona sem internet, e o manuscrito fica no seu computador. É gratuito e de código aberto.
 
-Ainda é uma versão beta e deixa passar erros. Por exemplo, ele acusa `1,5 m (IC 95% 0,8 a 1,2)`, mas não percebe o mesmo erro em `1,5 m a mais (IC 95% 0,8 a 1,2)`. O artigo ainda precisa de leitura humana.
+Ainda é uma versão beta e deixa passar erros. Por exemplo, não percebe que falta um número em `XX pistas`. O artigo ainda precisa de leitura humana.
 
 Testou no seu artigo? [Conte o que ele errou ou deixou passar](../../issues/new/choose), com uma frase inventada que repita o problema. Não envie trechos do manuscrito, porque a página é pública.
 
