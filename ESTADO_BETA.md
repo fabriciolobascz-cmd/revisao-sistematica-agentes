@@ -1,38 +1,41 @@
-# Estado da versão 0.1.0-beta
+# Estado da versão 0.2.0-beta
 
-Em 26/12/2026 a beta foi testada localmente no Windows com Python 3.13.15, python-docx 1.2.0 e pytest 9.2.0. O repositório foi iniciado sem remoto. Nenhum arquivo foi publicado.
+Em 26/12/2026, testamos o pacote no Windows em duas cópias limpas dos arquivos do Git. Cada cópia recebeu um ambiente virtual novo e a instalação com `python -m pip install ".[teste]"`. Rodamos o Python em modo isolado (`-I`) e conferimos que o módulo veio da instalação. O `pip check` não encontrou dependências quebradas.
 
-## Reprodução em cópia limpa
+| Python | NumPy | SciPy | Resultado do pytest |
+| --- | --- | --- | --- |
+| 3.11.17 | 2.4.6 | 1.17.1 | 100 passed in 17.22s |
+| 3.13.15 | 2.5.5 | 1.18.1 | 100 passed in 10.26s |
 
-O Git exportou os arquivos preparados para o commit para uma pasta vazia. Um ambiente virtual novo recebeu o pacote e as dependências de teste com `python -m pip install ".[teste]"`. O cache do instalador ficou desativado. Para manter os temporários dentro da pasta do projeto e evitar o limite de comprimento de caminho do Windows, a instalação usou o prefixo de caminhos longos só no processo local.
+As duas instalações usaram python-docx 1.2.0, Pillow 13.0.0 e pytest 9.2.0. Os tempos são das execuções de teste, sem instalação. Os arquivos de documentação foram atualizados depois dessas medições.
 
-A primeira execução limpa, antes da inclusão deste relatório, produziu a saída abaixo. O teste de privacidade leu a lista local por caminho relativo sem copiá-la para a pasta de reprodução.
+## Exemplo e conferência
 
 ```text
-No broken requirements found.
-Exercício fictício | saida/resultados.csv | saida/manuscrito.docx
-DOCX | 88 palavras no corpo | 3 referências
+DOCX | 95 palavras no corpo | 4 referências
 Conferência automática | 0 erro(s)
+Conferência avulsa | 0 erro(s) | 0 aviso(s)
 2 itens | pendências humanas: 1
-.............................................                            [100%]
-45 passed in 5.46s
-46 arquivos ou versões | 0 termos locais | 0 alertas
-46 arquivos ou versões | 37 termos locais | 0 alertas
+66 arquivos ou versões | 0 termos locais | 0 alertas
+66 arquivos ou versões | 37 termos locais | 0 alertas
 ```
 
-Os 46 arquivos incluem os 43 arquivos do projeto disponíveis naquela execução, o DOCX e os dois CSVs de saída. A verificação final inclui também este relatório. O número de alertas se refere aos padrões e à lista disponíveis. Não é garantia de anonimização.
+A pendência é uma divergência proposital entre as planilhas fictícias de dois avaliadores. A busca pública rodou sem lista local. A segunda busca leu uma lista externa à cópia. Cada busca incluiu 61 arquivos do Git e cinco saídas do exemplo e do comparador. O teste lê texto, SVG e XML do DOCX. Não faz reconhecimento de texto em imagens nem garante anonimização.
 
-## Cobertura
+Inspecionamos uma página do exemplo renderizada pelo Microsoft Word no Windows. Os testes alteram números da tabela e do texto, trocam a figura, inserem marcas de rascunho e verificam limites de palavras e referências. Também cobrem entradas inválidas, falhas na retomada e divergências entre o índice do Git e os arquivos em disco.
 
-- O exemplo completo e os comandos separados de análise, geração, contagem, comparação e conferência foram executados. A conferência também rodou pelo comando instalado `conferir_manuscrito`. O DOCX fictício foi inspecionado em uma prévia gerada por Artifact Tool com Skia.
-- Os testes alteram o arquivo salvo. Cobrem troca, ausência e acréscimo de números, limite excedido por uma palavra, limite de referências, citação sem referência, referência sem citação, cores residuais e campos malformados. Também exercitam dados inválidos e a comparação de respostas em ordens diferentes.
-- A retomada foi testada com processos locais, trava ocupada, pausa, falha seguida de sucesso, prazo esgotado, teto persistente e etapa já concluída. Não houve chamada a serviço de IA.
-- A busca de vazamentos incluiu casos positivos artificiais, metadados e texto fragmentado em DOCX, arquivo privado ausente ou vazio e uma versão ainda no índice do Git. O modelo de termos permaneceu vazio.
-- Os cabeçalhos dos seis agentes, o arquivo de citação e o fluxo de CI foram lidos como YAML. As duas skills passaram na validação de estrutura. Isso não mede a qualidade dos pareceres nem garante o isolamento dos contextos.
+## Comparação com R
 
-## O que falta antes de publicar
+Rodamos [o script de referência](tests/referencia.R) com R 4.6.1, meta 8.5.0 e metafor 5.0.1. Os seis conjuntos incluem efeitos idênticos, apenas dois estudos, zero em um braço, zero duplo, efeitos variados e o próprio exemplo. O teste Python lê [os valores de referência](tests/referencia.csv) e [as cinco retiradas](tests/retiradas.csv) sem chamar R.
 
-1. Preencher titular e autoria, confirmar as licenças e completar os dados públicos da citação quando existirem. Revisar o conteúdo e o histórico por uma pessoa, inclusive a lista de arquivos e os metadados.
-2. Testar macOS, Linux, Python 3.11 e o fluxo de CI. O arquivo de CI está preparado e não foi executado. Não houve validação visual no Word nem comparação da contagem com as regras de uma revista real.
-3. Ensaiar o ciclo com sessões independentes de Claude Code e Codex, incluindo interrupção por limite real de uso. Conferir o isolamento, a carga de trabalho e a aplicação do teto com a equipe. Os formulários dependem de preenchimento e ratificação humanos.
-4. Reavaliar o formato antes de aplicar a outros manuscritos. Esta versão só confere parágrafos simples, números por posição e referências com chaves alfabéticas. A análise fictícia não cobre metanálise, busca em bases, classificação de risco de viés nem validação científica automática.
+- Entre os 88 valores dos seis conjuntos, a maior diferença absoluta no Python 3.13 foi 8,22 × 10⁻¹⁴ em τ² no conjunto `duplo`.
+- Entre os 75 valores das retiradas, a maior diferença absoluta foi 8,06 × 10⁻¹⁴ no limite inferior de predição sem Trivelo. As referências das retiradas usam até 14 casas decimais.
+- Nenhuma diferença ultrapassou a tolerância absoluta de 10⁻⁸. Com dois estudos, omitimos a predição por regra do exercício, mesmo que o R calcule limites.
+
+Com zero em um braço, o metafor emitiu avisos sobre estimativas individuais infinitas ou ausentes. O script verifica se a contagem da RR combinada inclui todas as tabelas elegíveis. No conjunto `zero`, as três tabelas entraram, embora só uma tivesse log-RR individual finito. Não aplicamos correção de continuidade.
+
+## Limites
+
+A comparação cobre esses dados fictícios e as convenções descritas no [método](METODO.md). Não avalia outros estimadores, estudos com braços compartilhados, medidas pareadas ou a adequação de uma síntese a uma pergunta clínica. A busca numérica do REML pode perder máximos em casos extremos.
+
+A CI prevê seis combinações de sistema e Python. Ainda faltam execuções no GitHub Actions, no macOS e no Linux. Não comparamos contagens com as regras de uma revista real nem ensaiamos a rodada completa com agentes independentes. O conferente avulso pode errar a interpretação de citações e números. A equipe precisa rever achados, arquivos e histórico antes de distribuir a versão.
