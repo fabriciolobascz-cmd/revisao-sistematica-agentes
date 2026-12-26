@@ -1,11 +1,13 @@
 # Estado da versão 0.2.0-beta
 
-Em 26/12/2026, testamos o pacote no Windows em duas cópias limpas dos arquivos do Git. Cada cópia recebeu um ambiente virtual novo e a instalação com `python -m pip install ".[teste]"`. Rodamos o Python em modo isolado (`-I`) e conferimos que o módulo veio da instalação. O `pip check` não encontrou dependências quebradas.
+Em 26/12/2026, testamos o pacote no Windows em duas cópias extraídas de um ZIP, sem a pasta do Git. Cada cópia recebeu um ambiente virtual novo e a instalação com `python -m pip install ".[teste]"`. Rodamos o Python em modo isolado (`-I`) e conferimos que o módulo veio da instalação. O `pip check` não encontrou dependências quebradas.
 
 | Python | NumPy | SciPy | Resultado do pytest |
 | --- | --- | --- | --- |
-| 3.11.17 | 2.4.6 | 1.17.1 | 100 passed in 17.22s |
-| 3.13.15 | 2.5.5 | 1.18.1 | 100 passed in 10.26s |
+| 3.11.17 | 2.4.6 | 1.17.1 | 728 passed, 1 skipped in 24.69s |
+| 3.13.15 | 2.5.5 | 1.18.1 | 728 passed, 1 skipped in 23.09s |
+
+O teste pulado procura dados privados nos arquivos do Git e só roda num clone. Num clone, com Python 3.13, o resultado foi `729 passed in 22.87s`.
 
 As duas instalações usaram python-docx 1.2.0, Pillow 13.0.0 e pytest 9.2.0. Os tempos são das execuções de teste, sem instalação. Os arquivos de documentação foram atualizados depois dessas medições.
 
@@ -16,13 +18,29 @@ DOCX | 95 palavras no corpo | 4 referências
 Conferência automática | 0 erro(s)
 Conferência avulsa | 0 erro(s) | 0 aviso(s)
 2 itens | pendências humanas: 1
-66 arquivos ou versões | 0 termos locais | 0 alertas
-66 arquivos ou versões | 37 termos locais | 0 alertas
 ```
 
-A pendência é uma divergência proposital entre as planilhas fictícias de dois avaliadores. A busca pública rodou sem lista local. A segunda busca leu uma lista externa à cópia. Cada busca incluiu 61 arquivos do Git e cinco saídas do exemplo e do comparador. O teste lê texto, SVG e XML do DOCX. Não faz reconhecimento de texto em imagens nem garante anonimização.
+A pendência é uma divergência proposital entre as planilhas fictícias de dois avaliadores. A busca de privacidade rodou com e sem lista local de termos nos arquivos do Git e em cinco saídas do exemplo e do comparador. Não houve alertas. O teste lê texto, SVG e XML do DOCX. Não faz reconhecimento de texto em imagens nem garante anonimização.
 
 Inspecionamos uma página do exemplo renderizada pelo Microsoft Word no Windows. Os testes alteram números da tabela e do texto, trocam a figura, inserem marcas de rascunho e verificam limites de palavras e referências. Também cobrem entradas inválidas, falhas na retomada e divergências entre o índice do Git e os arquivos em disco.
+
+## Conferência avulsa
+
+Usamos três conjuntos de frases fictícias em português e inglês. Os padrões foram ajustados depois de cada rodada, por isso os resultados finais não estimam o desempenho em textos novos.
+
+| Conjunto | Antes das correções | Versão atual |
+| --- | --- | --- |
+| 55 frases com erro | 37 receberam ERRO | 46 receberam ERRO |
+| 37 frases corretas | 21 receberam ERRO | nenhuma recebeu ERRO |
+| 69 frases corretas, escritas por último, cada uma em oito contextos | 216 de 552 receberam ERRO | nenhuma recebeu ERRO |
+
+Na primeira leitura do último conjunto, que tinha então 70 frases, sete ainda receberam ERRO em algum contexto. Corrigimos seis. Retiramos a outra, que começava com `TODO:`, porque essa marca continua sendo erro.
+
+As nove frases com erro que não recebem ERRO são duas estimativas com intervalo sem a sigla IC, seis citações num documento sem lista de referências e um `(completar)`. Muitas frases dos testes automáticos vieram desses conjuntos.
+
+Num manuscrito longo, os números ausentes do CSV podem gerar centenas de avisos. Um DOCX no limite de 3 milhões de caracteres levou até 18 segundos no computador do teste.
+
+Introduzimos 22 defeitos no código, um por vez, para ver se os testes falhavam. Dez deles passavam na suíte anterior. Todos foram detectados.
 
 ## Comparação com R
 
@@ -38,4 +56,4 @@ Com zero em um braço, o metafor emitiu avisos sobre estimativas individuais inf
 
 A comparação cobre esses dados fictícios e as convenções descritas no [método](METODO.md). Não avalia outros estimadores, estudos com braços compartilhados, medidas pareadas ou a adequação de uma síntese a uma pergunta clínica. A busca numérica do REML pode perder máximos em casos extremos.
 
-A CI prevê seis combinações de sistema e Python. Ainda faltam execuções no GitHub Actions, no macOS e no Linux. Não comparamos contagens com as regras de uma revista real nem ensaiamos a rodada completa com agentes independentes. O conferente avulso pode errar a interpretação de citações e números. A equipe precisa rever achados, arquivos e histórico antes de distribuir a versão.
+A CI prevê seis combinações de sistema e Python. Ainda faltam execuções no GitHub Actions, no macOS e no Linux. Não comparamos contagens com as regras de uma revista real nem ensaiamos a rodada completa com agentes independentes. O conferente avulso pode errar a interpretação de citações e números. Testamos o arquivo aberto em outro programa só por simulação, sem o Word. A equipe precisa rever achados, arquivos e histórico antes de distribuir a versão.
