@@ -1,16 +1,14 @@
 # Revisão sistemática com agentes de IA
 
-[English](README.en.md) · [Método](METODO.md) · [O que foi testado](ESTADO_BETA.md)
+[English](README.en.md) · [Método](METODO.md) · [Testes da versão 0.2.0-beta](ESTADO_BETA.md)
 
-Esta beta local ajuda estudantes e pesquisadores a conferir um manuscrito sem precisar programar. O exemplo parte de um CSV, calcula diferenças médias entre planadores de papel, gera um DOCX e confere o arquivo salvo. A dobra Nuvilha, as pistas, os desfechos e os estudos são fictícios.
+Para estudantes e pesquisadores da saúde que querem conferir um manuscrito sem programar. O exemplo mostra como passar de planilhas de estudos a um documento do Word com metanálise. Você também pode conferir um DOCX próprio, sem adaptar o texto a um modelo.
 
-O roteiro organiza a revisão humana com apoio de agentes. Um redator corrige o texto. Um conferente volta às fontes sem ver os valores esperados. Dois revisores simulados recebem a mesma versão em sessões separadas. A triagem devolve erros verificáveis ao redator e encaminha escolhas à equipe.
-
-Revisores simulados não substituem revisão por pares. A IA não ratifica decisões. A conferência automática detecta divergências no formato descrito abaixo. Um CSV errado pode gerar um DOCX coerente e igualmente errado.
+Todos os estudos são fictícios. Usamos planadores de papel para mostrar o que acontece quando falta um dado, um estudo não registra eventos ou os resultados variam de uma pista para outra.
 
 ## Primeiro uso
 
-Instale Python 3.11 ou posterior. Abra o terminal na pasta que contém este arquivo. Copie uma linha por vez. A instalação baixa dependências. Depois disso, o exemplo roda localmente, sem chave de API, R ou conta de IA. Ele recria `saida/resultados.csv` e `saida/manuscrito.docx`. Guarde edições manuais em outro lugar.
+Instale Python 3.11 ou 3.13. Extraia a pasta do projeto e abra o terminal onde está este arquivo. Copie uma linha de cada vez. A instalação baixa pacotes. Depois disso, o exemplo e os conferentes rodam sem internet, R, chave de API ou conta de IA.
 
 ### Windows, no PowerShell
 
@@ -20,7 +18,7 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m revisao exemplo
 ```
 
-Se o Windows só reconhecer `py`, use `py -3 -m venv .venv` na primeira linha. Se a instalação falhar por comprimento de caminho, abra o projeto numa pasta com nome curto.
+Se o Windows só reconhecer `py`, use `py -3 -m venv .venv` na primeira linha. Se o caminho ficar longo demais, extraia o projeto numa pasta com nome curto.
 
 ### macOS e Linux
 
@@ -30,44 +28,51 @@ python3 -m venv .venv
 .venv/bin/python -m revisao exemplo
 ```
 
-Os comandos para macOS e Linux ainda aguardam teste nesses sistemas. No Linux, pode ser preciso instalar o pacote `venv` da distribuição.
+No Linux, pode ser necessário instalar o pacote `venv` da distribuição.
 
-## Como interpretar o resultado
+## O que abrir
 
-Abra `saida/manuscrito.docx`. A conferência informa a contagem do corpo, as referências e eventuais erros. Para experimentar, altere um valor no DOCX, salve, feche o documento e rode só a conferência. Rodar o exemplo de novo apaga a alteração.
+Abra `saida/manuscrito.docx`. A primeira série compara contagens por pista. A segunda compara a distância em metros e a proporção de planadores que acertaram o alvo. Na figura, cada quadrado indica a diferença média de uma pista e a linha mostra o intervalo de confiança. Os losangos mostram as duas estimativas combinadas.
 
-Nos comandos seguintes, use o Python da pasta `.venv` indicado acima no lugar de `python`.
+![Gráfico de floresta com cinco pistas e duas estimativas da diferença média em metros](exemplo/floresta.svg)
+
+A tabela usa cinco estudos para a distância e quatro para a razão de riscos. Brumel não teve acertos em nenhum dos braços. Veja as exclusões por linha e o resultado da retirada de cada estudo em `saida/relatorio.txt`. A pasta também contém `resultados.csv`, `floresta.svg` e `floresta.png`. O exemplo substitui esses arquivos e o DOCX a cada execução. Guarde edições em outra pasta.
+
+## Conferir um manuscrito próprio
+
+Nos próximos comandos, troque `python` pelo executável da segunda linha da instalação. Use arquivos locais. Para um DOCX em português ou inglês, informe o documento e o CSV de resultados.
 
 ```text
-python -m revisao conferir_manuscrito saida/manuscrito.docx saida/resultados.csv exemplo/manuscrito.txt exemplo/revista.toml
+python -m revisao conferir texto.docx resultados.csv
+```
+
+Salve o CSV em UTF-8 com cabeçalho. Por exemplo, use `chave;valor` na primeira linha e `media;1,25` na segunda. O programa lê a coluna `valor` ou `value`. Se nenhuma delas existir, considera as células numéricas de todas as colunas. Aceita vírgula, ponto e vírgula ou tabulação como separador. Se usar vírgula para separar colunas, ponha o decimal com vírgula entre aspas.
+
+O conferente procura intervalos invertidos, estimativas fora do IC, porcentagens incompatíveis com n/N, citações sem referência, referências sem citação e marcas de rascunho. Indica a posição no corpo ou na tabela. Um número ausente do CSV gera aviso. O código de saída é 0 se houver apenas avisos ou nenhum achado, 1 para erros encontrados e 2 para falha de leitura ou entrada inválida.
+
+Experimente `1,5 (IC 95% 0,8 a 1,2)` e `3/10 (40%)`. Os dois devem gerar erro. O programa reconhece alguns formatos de citação e de intervalo. Pode deixar passar erros ou sinalizar texto correto. Um número presente na coluna errada pode passar. Confira os [formatos e limites](METODO.md#conferência-dos-arquivos).
+
+## Repetir etapas do exemplo
+
+```text
+python -m revisao conferir_manuscrito saida/manuscrito.docx saida/resultados.csv exemplo/sintese.txt exemplo/revista.toml
 python -m revisao contar saida/manuscrito.docx
 python -m revisao comparar exemplo/a.csv exemplo/b.csv saida/comparacao.csv
+python -m revisao metanalise exemplo/voos.csv saida/voos/resultados.csv
 python -m pytest -q
 ```
 
-A conferência devolve código 0 quando passa, 1 quando encontra problemas e 2 para entrada inválida ou falha de leitura. O comparador cruza estudo e item, mantém evidências lado a lado e deixa a decisão em branco. A ausência de uma chave nos dois arquivos exige comparação com o plano de coleta.
+Para testar a conferência com modelo, troque um limite do IC na tabela, salve e feche o Word. Rode só o primeiro comando. Ele compara os números por posição e confere a figura com o PNG salvo. O comparador reúne respostas por estudo e item e deixa a decisão em branco. O [método](METODO.md) explica como adaptar as planilhas e repetir o exercício de contagens.
 
-## Como adaptar
+## Trabalho da equipe
 
-- O exercício calcula, por pista, a diferença entre as contagens da dobra e da asa plana. Cada pista tem o mesmo peso. É uma média descritiva, sem metanálise. Para outra pergunta, forneça sua própria análise e um CSV UTF-8 com cabeçalho `chave,valor`. Uma análise em R também pode gerar esse arquivo.
-- Use uma chave única com letras minúsculas sem acento ou sublinhado. O valor admite sinal, ponto decimal e porcentagem opcional. O modelo usa `{{chave}}`, pode repetir chaves e deve usar todas. O gerador recusa algarismos digitados no modelo e troca o ponto decimal por vírgula.
-- Copie a estrutura de `exemplo/manuscrito.txt`. Cada linha não vazia é um parágrafo. Use `# ` para o título, `## ` para seções e `## Referências` para iniciar a lista final. Cite com letras maiúsculas entre colchetes, como `[LUM]`, e inicie cada referência com a mesma chave.
-- O azul `⟦texto⟧` indica etapa humana presumida. O vermelho `[[texto]]` indica nota interna. Ambos bloqueiam a conferência final. Não afirme em preto um ato humano sem comprovante.
-- Ajuste `palavras` e `referencias` no TOML da revista. O contador reabre o DOCX e soma tokens separados por espaços com ao menos uma letra ou algarismo no corpo. Inclui azul e números. Exclui título, cabeçalhos de seção, chaves de citação, texto vermelho e bibliografia. A regra pode diferir da contagem do editor de texto ou da revista.
+O [roteiro](METODO.md) divide o trabalho entre redação, conferência independente, dois pareceres simulados e triagem. A equipe escolhe o papel em [AGENTS.md](AGENTS.md), restringe os arquivos de cada sessão e registra as decisões. As instruções não iniciam agentes nem garantem isolamento. Serviços de IA podem cobrar pelo uso. Verifique as permissões antes de fornecer documentos.
 
-```text
-python -m revisao analisar exemplo/estudos.csv saida/resultados.csv
-python -m revisao gerar exemplo/manuscrito.txt saida/resultados.csv saida/manuscrito.docx
-```
+Pareceres simulados não substituem a revisão por pares. Um erro na fonte pode aparecer igual no CSV e no DOCX. A comparação com R usa apenas dados inventados. Confira a adequação dos métodos antes de analisar estudos reais.
 
-O conferente automático usa a posição de cada campo no parágrafo e compara sinais, casas decimais e ordem. Não interpreta o sentido da frase. Use apenas o formato simples do exemplo. Tabelas e revisões controladas ficam fora do formato. Cabeçalhos de página, rodapés, notas, estilos herdados e números escritos por extenso exigem inspeção própria.
+## Autoria e licença
 
-## Quando usar os agentes
+Autor e titular do código e dos textos: Fabricio Correia Lobascz.
+O método e o código foram feitos com ajuda do Claude e do Codex.
 
-Leia [o roteiro](METODO.md) e escolha o papel em [AGENTS.md](AGENTS.md) ou em `.claude/agents/`. As instruções não iniciam agentes nem garantem isolamento. Antes de ver o resultado, registre o que a equipe já sabia, a regra e o teto. Pare quando não restar ponto maior que a IA possa resolver ou quando atingir o teto. Uma discordância de julgamento vai para a equipe e não reabre decisões por conta própria.
-
-O exemplo usa apenas recursos locais após a instalação. Serviços de IA podem consumir franquia ou gerar cobrança. Fontes longas, sessões independentes, novas rodadas e repetições após falhas aumentam o uso. Defina um orçamento e confira as permissões antes de fornecer documentos a um serviço.
-
-## Privacidade e licença
-
-O [guia de contribuição](CONTRIBUTING.md) explica o teste de vazamentos com lista local e o modo público limitado. Nunca envie dados privados para a CI. Código sob MIT e textos sob CC BY 4.0, conforme [LICENSE](LICENSE). Titular e autoria ainda precisam ser preenchidos.
+[Código sob MIT e textos sob CC BY 4.0](LICENSE). Consulte a [citação](CITATION.cff) e o [guia de privacidade e contribuição](CONTRIBUTING.md).

@@ -6,9 +6,42 @@ O programa prepara e confere arquivos. A equipe organiza as sessões e decide o 
 
 Copie `modelos/` para uma pasta privada por rodada. Registre a pergunta, a busca completa, a seleção, os desfechos e o plano de síntese em [premissas](modelos/premissas.md). Anote o que já se sabia no momento da escolha. Fixe o [critério de parada](modelos/parada.md) com um teto inteiro antes de abrir a análise.
 
-Por exemplo, no exercício fictício, cada pista recebe o mesmo peso e a diferença segue a ordem dobra menos asa plana. A justificativa é que a unidade de interesse é a pista. Essa é uma ilustração escrita com os dados disponíveis. Não há registro prospectivo deste exercício.
+No primeiro exercício fictício, cada pista tem o mesmo peso porque a pergunta é sobre contagens por pista. No segundo, o peso de cada diferença de médias depende da sua precisão. As duas séries são independentes. As regras foram escritas com os dados disponíveis. Não há registro prospectivo deste exercício.
 
 Durante a busca, preserve as consultas e exportações originais. Registre duplicatas, motivos de exclusão e dúvidas na elegibilidade. Peça a dois avaliadores que preencham separadamente uma linha por estudo e item previsto. Compare as respostas e verifique também se ficaram itens ausentes nos dois arquivos. Registre a decisão sobre cada divergência antes de fechar a extração. Guarde a avaliação de risco de viés e o plano de síntese junto da versão dos dados que os fundamenta.
+
+## Cálculos da versão 0.2.0-beta
+
+O comando `python -m revisao exemplo` lê `exemplo/estudos.csv` para as contagens e `exemplo/voos.csv` para a metanálise. Em ambos, A representa a dobra e B, a asa plana. Cada linha da segunda planilha descreve um estudo com dois braços independentes. Use o cabeçalho do exemplo, uma chave de estudo por linha, médias na mesma unidade, desvios padrão amostrais, tamanhos dos braços e contagens de eventos. Cada n deve ser inteiro e pelo menos dois. Não repita participantes em várias linhas.
+
+`NR` ou campo vazio exclui a linha inteira dos dois cálculos. A regra conservadora deste exercício pode descartar informações úteis em outros projetos. Uma linha com eventos zero nos dois braços entra só na diferença de médias. O relatório identifica a linha e o motivo. Um valor inválido, como mais eventos que participantes ou dois desvios padrão nulos, interrompe a leitura.
+
+- A diferença de médias (DM) é A menos B. Somamos as duas variâncias amostrais divididas pelos respectivos tamanhos. O efeito comum usa o inverso dessa soma como peso e o quantil normal para o IC. As linhas individuais do gráfico usam a mesma aproximação normal.
+- Para efeitos aleatórios, estimamos τ² por máxima verossimilhança restrita (REML). O programa compara o valor zero com máximos encontrados por busca numérica. O peso é o inverso da variância da DM acrescida de τ². O I² é calculado a partir do Q de Cochran e limitado abaixo por zero.
+- Com k estudos, a variância de Hartung-Knapp é a média ponderada dos desvios quadráticos em torno da DM combinada, dividida por k − 1. Usamos a distribuição t com k − 1 graus de liberdade. Para a predição somamos τ² a essa variância antes de tirar a raiz. Seguimos a convenção de `predict` do ajuste em `tests/referencia.R`. Todos os intervalos são bilaterais de 95%.
+- O ajuste de Hartung-Knapp não tem correção adicional. Com diferenças idênticas o intervalo pode ter largura zero. Com dois estudos pode ser muito amplo. A predição só aparece com três ou mais estudos e é incerta com poucos dados.
+- A razão de riscos (RR) compara A com B pelo método de Mantel-Haenszel. O IC usa a escala logarítmica. Um zero em apenas um braço de um estudo não exige somar uma constante. Se faltar evento em todo um braço do conjunto, não emitimos RR com IC.
+
+Cada medida exige ao menos dois estudos elegíveis. O relatório repete os cálculos sem uma linha por vez, inclusive quando a retirada impede a síntese. A retirada de um estudo com zero duplo deixa a RR inalterada. O CSV usa duas casas decimais nas estimativas. O relatório guarda até dez algarismos significativos. A comparação com R usa os números antes do arredondamento.
+
+Para calcular apenas a metanálise, use `python -m revisao metanalise exemplo/voos.csv saida/voos/resultados.csv`. Escolha uma pasta nova. O comando escreve também `relatorio.txt` e, se houver estudos, `floresta.svg` e `floresta.png` na mesma pasta. O SVG guarda os textos do gráfico. O PNG permite inserir a figura no DOCX. Para repetir só as contagens do exercício original, use os dois comandos abaixo depois de criar `saida/`.
+
+```text
+python -m revisao analisar exemplo/estudos.csv saida/contagens.csv
+python -m revisao gerar exemplo/manuscrito.txt saida/contagens.csv saida/contagens.docx
+```
+
+## Conferência dos arquivos
+
+Com modelo, o gerador usa CSV UTF-8 com cabeçalho `chave,valor`. Use chaves únicas com letras minúsculas sem acento ou sublinhado. Escreva os números com ponto decimal e sinal ou porcentagem quando necessários. O modelo usa `{{chave}}`, admite repetições e deve usar todas as chaves. O programa recusa algarismos digitados no modelo e troca ponto por vírgula no DOCX.
+
+Em `exemplo/sintese.txt`, cada linha não vazia corresponde a um parágrafo, uma linha de tabela delimitada por `|` ou à figura `!floresta`. A figura exige `floresta.png` ao lado do CSV. Use `# ` para o título e `## ` para seções. Termine com `## Referências` e uma entrada por linha, com chaves como `[LUM]`. O conferente compara números por posição, linhas da tabela e bytes do PNG. Não recalcula a figura a partir dos estudos.
+
+Ajuste `palavras` e `referencias` no TOML da revista. O contador reabre o DOCX e soma palavras separadas por espaços com ao menos uma letra ou algarismo no corpo. Inclui números e texto azul. Exclui títulos, tabelas, chaves de citação, texto vermelho e referências. A contagem pode diferir da adotada pela revista.
+
+Sem modelo, `conferir` lê parágrafos e células. Procura expressões como `−1,2 (IC 95% −2,0 a 0,3)`, `1.5 (95% CI 1.2–1.8)` e `33,3% (1/3)`. Aceita diferença de até meia unidade da última casa percentual. Também lê pares de colunas adjacentes como `Estimativa` e `IC` ou `n/N` e `%`. O aviso de número ausente compara valores numéricos sem distinguir unidade, sinal de porcentagem ou zeros finais.
+
+Separe a bibliografia com o título Referências ou References. O programa reconhece chaves como `[LUM]`, `[1]` e `[2–4]`, referências como `1.` e alguns formatos simples de sobrenome e ano. Anos, listas numeradas, colchetes e cores podem gerar falsos alertas. Citações automáticas, múltiplos autores, campos do Word e frases divididas entre parágrafos exigem revisão humana. Inspecione também cabeçalhos, rodapés, notas, imagens e alterações controladas.
 
 ## Entrega de arquivos por papel
 

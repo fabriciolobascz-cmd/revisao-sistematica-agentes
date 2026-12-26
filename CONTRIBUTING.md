@@ -16,7 +16,8 @@ Na raiz, use o ambiente do README. Os comandos abaixo pressupõem que `python` �
 python -m revisao exemplo
 python -m revisao comparar exemplo/a.csv exemplo/b.csv saida/comparacao.csv
 python -m pytest -q
-python -m revisao.privacidade saida/manuscrito.docx saida/resultados.csv saida/comparacao.csv
+python -m revisao conferir saida/manuscrito.docx saida/resultados.csv
+python -m revisao.privacidade saida/manuscrito.docx saida/resultados.csv saida/comparacao.csv saida/relatorio.txt saida/floresta.svg
 ```
 
 A busca usa o Git para listar arquivos rastreados e novos que não estejam ignorados. Examina também a versão do índice se for diferente. Arquivos ignorados só entram quando indicados explicitamente. O teste geral usa a lista privada quando ela existe. O comando de privacidade exige uma lista preenchida por padrão. O modo `--publico` verifica apenas padrões gerais e o modelo vazio. É o modo usado na CI.
@@ -27,7 +28,9 @@ O relatório indica o arquivo e a categoria, sem imprimir o conteúdo encontrado
 
 ## Origem e licença
 
-A implementação reescreve procedimentos de sete scripts locais de trabalho. Deles vieram as convenções de cor, a leitura de valores, a contagem no documento salvo, a comparação por item, o cuidado com o arredondamento, a retomada e a validação. Os exemplos, instruções e testes foram escritos para esta beta. Nenhum repositório externo foi incorporado. As dependências mantêm suas licenças.
+A versão 0.2.0-beta usa NumPy e SciPy nos cálculos. O python-docx já fazia a leitura e a geração de documentos. O Pillow desenha o PNG que o Word recebe e permite usar uma fonte local com acentos. O SVG usa a biblioteca padrão. As dependências mantêm suas licenças.
+
+Os testes numéricos leem as referências salvas, sem exigir R. Para refazê-las, execute `Rscript --vanilla tests/referencia.R` na raiz, com as versões de `tests/versoes.txt`. Confira as mudanças em `tests/referencia.csv` e `tests/retiradas.csv` antes de incorporá-las. Se mudar o gráfico, compare o SVG gerado com `exemplo/floresta.svg` e inspecione o PNG no DOCX.
 
 O código segue a licença MIT. Para os textos, indique a autoria, a versão, a licença CC BY 4.0 e as mudanças feitas ao redistribuir.
 
