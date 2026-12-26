@@ -24,6 +24,7 @@ def argumentos(argv):
         "gerar": "modelo resultados docx",
         "contar": "docx",
         "conferir_manuscrito": "docx resultados modelo revista",
+        "conferir": "docx resultados",
         "comparar": "a b destino",
     }.items():
         p = sub.add_parser(nome)
@@ -84,6 +85,15 @@ def main(argv=None):
             print(f"{contar(Document(a.docx))} palavras no corpo")
         elif a.acao == "conferir_manuscrito":
             return conferir(a.docx, a.resultados, a.modelo, a.revista)
+        elif a.acao == "conferir":
+            from .avulso import conferir_avulso
+            erros, avisos = conferir_avulso(a.docx, a.resultados)
+            for erro in erros:
+                print(f"ERRO | {erro}")
+            for aviso in avisos:
+                print(f"AVISO | {aviso}")
+            print(f"Conferência avulsa | {len(erros)} erro(s) | {len(avisos)} aviso(s)")
+            return int(bool(erros))
         elif a.acao == "comparar":
             total, pendentes = comparar(a.a, a.b, a.destino)
             print(f"{total} itens | pendências humanas: {pendentes}")
