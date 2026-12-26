@@ -1,14 +1,18 @@
 # Systematic reviews with AI agents
 
-[Português](README.md) · [Workflow in Portuguese](METODO.md) · [Tests for 0.2.0-beta](ESTADO_BETA.md)
+[Português](README.md) · [Workflow, in Portuguese](METODO.md) · [Tests for 0.2.0-beta, in Portuguese](ESTADO_BETA.md)
 
-This project helps health students and researchers check manuscripts without writing code. The example takes study data from CSV files, runs a meta-analysis and produces a Word document. You can also check your own English or Portuguese DOCX without using a template. The command names and messages are in Portuguese.
+This project helps health students and researchers check manuscripts without writing code. The example takes study data from CSV files, runs a meta-analysis and produces a Word document. You can also check your own English or Portuguese DOCX without using a template. The command names and messages are in Portuguese. The program itself does not use AI. The agents are optional instructions for Claude Code and Codex.
 
 All studies are fictional. Paper gliders illustrate missing data, studies with no events and differences between study results.
 
 ## First run
 
-Install Python 3.11 or 3.13. Extract the project and open a terminal in the folder containing this file. Run one line at a time. Installation downloads the dependencies. The example and both checkers then run offline without R, an API key or an AI account.
+1. Download Python 3.13 from https://www.python.org/downloads/. On Windows, tick "Add python.exe to PATH" in the installer.
+2. On GitHub, click Code and then Download ZIP. Extract the file.
+3. Open the folder that contains this README. On Windows, right-click an empty area and choose "Open in Terminal".
+
+The project accepts Python 3.11 or later. We tested 3.11 and 3.13. Run one line at a time. Installation downloads the dependencies. The example and both checkers then run offline without R, an API key or an AI account.
 
 ### Windows PowerShell
 
@@ -21,6 +25,8 @@ python -m venv .venv
 If Windows only recognizes `py`, start with `py -3 -m venv .venv`. Use a short folder path if installation fails because of path length.
 
 ### macOS and Linux
+
+We have not tested these commands on macOS or Linux yet.
 
 ```sh
 python3 -m venv .venv
@@ -36,39 +42,49 @@ Open `saida/manuscrito.docx`. The first exercise compares counts per track. The 
 
 ![Forest plot showing mean differences in metres for five fictional studies and two pooled estimates](exemplo/floresta.svg)
 
-Five studies contribute to the mean difference. Four contribute to the Mantel-Haenszel risk ratio because neither group in Brumel hit the target. See `saida/relatorio.txt` for exclusions and leave-one-out results. The folder also contains `resultados.csv`, `floresta.svg` and `floresta.png`. Running the example again overwrites these files and the DOCX. Save edits elsewhere.
+Five studies contribute to the mean difference. Four contribute to the Mantel-Haenszel risk ratio because neither group in Brumel hit the target. See `saida/relatorio.txt` for exclusions and leave-one-out results. The folder also contains `resultados.csv`, `floresta.svg` and `floresta.png`. Running the example again overwrites these files and the DOCX. Save edits elsewhere. Close Word before running the example again.
 
 ## Check a different manuscript
 
-In the following commands, replace `python` with the interpreter from the second installation line.
+On Windows, put `manuscript.docx` and `results.csv` in the project folder and run:
 
-```text
-python -m revisao conferir manuscript.docx results.csv
+```powershell
+.\.venv\Scripts\python.exe -m revisao conferir manuscript.docx results.csv
 ```
+
+On macOS and Linux, start with `.venv/bin/python`.
 
 Use a UTF-8 CSV with a header such as `key,value` and rows such as `mean,1.25`. The checker reads `value` or `valor`. If neither exists, it reads numeric cells in all columns. Delimiters can be commas, semicolons or tabs. Quote decimal commas in comma-separated files.
 
-Try `1.5 (95% CI 0.8 to 1.2)` or `3/10 (40%)`. Both should produce an error. The checker also flags reversed limits, unmatched citations and references, and draft markers. A number missing from the CSV only generates a warning. Exit codes are 0 for no errors, 1 for findings and 2 for invalid input or read failures.
+In a new Word document, type `1.5 (95% CI 0.8 to 1.2)` and, on another line, `3/10 (40%)`. Save, close Word and run `conferir`. You should see two errors. The warnings list numbers that are not in your CSV.
 
-Use explicit citations such as `[1]`, `[2–4]` or `[LUM]` and a separate `References` heading. The checker recognizes some author-year patterns. It can miss errors and flag correct text. It does not infer the meaning of a sentence or match each number to a particular outcome. Check footnotes, tracked changes, formatting, automatically numbered lists and figures yourself.
+The checker also looks for reversed limits, unmatched citations and references, and draft markers. ERRO marks a contradiction inside the document, such as an estimate outside its own interval. AVISO marks cases with another possible reading and numbers missing from the CSV. Exit codes are 0 for no errors, 1 for findings and 2 for invalid input or read failures.
+
+Use explicit citations such as `[1]`, `[2–4]` or `[LUM]` and a separate `References` heading. The checker recognizes some author-year patterns. It can miss errors and flag correct text. It does not infer the meaning of a sentence or match each number to a particular outcome. It does not read footnotes, headers, footers, equations or figures. Check those, tracked changes and formatting yourself.
 
 ## Run individual steps
 
-```text
-python -m revisao conferir_manuscrito saida/manuscrito.docx saida/resultados.csv exemplo/sintese.txt exemplo/revista.toml
-python -m revisao contar saida/manuscrito.docx
-python -m revisao comparar exemplo/a.csv exemplo/b.csv saida/comparacao.csv
-python -m revisao metanalise exemplo/voos.csv saida/voos/resultados.csv
-python -m pytest -q
+On Windows:
+
+```powershell
+.\.venv\Scripts\python.exe -m revisao conferir_manuscrito saida/manuscrito.docx saida/resultados.csv exemplo/sintese.txt exemplo/revista.toml
+.\.venv\Scripts\python.exe -m revisao contar saida/manuscrito.docx
+.\.venv\Scripts\python.exe -m revisao comparar exemplo/a.csv exemplo/b.csv saida/comparacao.csv
+.\.venv\Scripts\python.exe -m revisao metanalise exemplo/voos.csv saida/voos/resultados.csv
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Change an interval in the Word table, save and close the file, then run only the first command. This template checker compares numbers by position and checks the embedded image against the saved PNG. The comparison command places two reviewers’ answers side by side and leaves decisions to the team.
+On macOS and Linux, replace `.\.venv\Scripts\python.exe` with `.venv/bin/python`.
+
+`analisar`, `metanalise`, `gerar` and `comparar` stop without writing anything if an output file already exists. Choose another name or add `--sobrescrever` at the end of the command. With that option, `comparar` erases decisions already entered in the spreadsheet.
+
+Change an interval in the Word table, save and close the file, then run only the first command. This template checker compares numbers by position, table rows and the embedded image against the saved PNG. It does not notice changes in wording, such as "more" replaced by "fewer". The comparison command places two reviewers’ answers side by side and leaves decisions to the team.
 
 ## Scope and attribution
 
-[The workflow](METODO.md) assigns writing, independent extraction, two simulated reviews and triage to separate sessions. People control access and make decisions. The prompts do not launch agents or enforce isolation. Check permissions and costs before using an AI service. Simulated reviews cannot replace peer review. An error in the source can survive every document check. Comparisons with R use invented data only.
+[The workflow](METODO.md) assigns writing, independent extraction, two simulated reviews and triage to separate sessions. The team picks a role in [AGENTS.md](AGENTS.md), which is in Portuguese. People control access and make decisions. The prompts do not launch agents or enforce isolation. Check permissions and costs before using an AI service. Simulated reviews cannot replace peer review. An error in the source can survive every document check. Comparisons with R use invented data only. Check that the methods suit your data before analysing real studies.
 
 Author and copyright holder: Fabricio Correia Lobascz.
 Claude and Codex assisted with the method and code.
 
-[MIT for code and CC BY 4.0 for texts](LICENSE). See [citation details](CITATION.cff) and [contribution and privacy guidance](CONTRIBUTING.md).
+Code under [MIT](LICENSE) and texts under [CC BY 4.0](LICENSE-TEXTOS.md). See [citation details](CITATION.cff) and [contribution and privacy guidance, in Portuguese](CONTRIBUTING.md).

@@ -4,6 +4,8 @@ Trabalhe com dados inventados e identifique o exemplo como fictício. Mantenha o
 
 Para propor uma mudança de método, descreva a regra anterior, o problema e o que muda para a equipe. Para corrigir código, inclua um teste que reproduza o erro e outro que mostre o caso válido. Se incorporar material externo, registre origem, licença e alterações. Não acrescente dependências sem explicar seu uso.
 
+No conferente avulso, um texto correto nunca pode gerar ERRO. Se mudar um padrão, acrescente frases corretas e erradas em `tests/test_frases.py`, em português e em inglês. Na dúvida, use AVISO.
+
 ## Antes de um commit local
 
 Na raiz, use o ambiente do README. Os comandos abaixo pressupõem que `python` é o executável desse ambiente.
@@ -14,7 +16,7 @@ Na raiz, use o ambiente do README. Os comandos abaixo pressupõem que `python` �
 
 ```text
 python -m revisao exemplo
-python -m revisao comparar exemplo/a.csv exemplo/b.csv saida/comparacao.csv
+python -m revisao comparar exemplo/a.csv exemplo/b.csv saida/comparacao.csv --sobrescrever
 python -m pytest -q
 python -m revisao conferir saida/manuscrito.docx saida/resultados.csv
 python -m revisao.privacidade saida/manuscrito.docx saida/resultados.csv saida/comparacao.csv saida/relatorio.txt saida/floresta.svg
@@ -32,7 +34,7 @@ A versão 0.2.0-beta usa NumPy e SciPy nos cálculos. O python-docx já fazia a 
 
 Os testes numéricos leem as referências salvas, sem exigir R. Para refazê-las, execute `Rscript --vanilla tests/referencia.R` na raiz, com as versões de `tests/versoes.txt`. Confira as mudanças em `tests/referencia.csv` e `tests/retiradas.csv` antes de incorporá-las. Se mudar o gráfico, compare o SVG gerado com `exemplo/floresta.svg` e inspecione o PNG no DOCX.
 
-O código segue a licença MIT. Para os textos, indique a autoria, a versão, a licença CC BY 4.0 e as mudanças feitas ao redistribuir.
+O código segue a licença [MIT](LICENSE). Para os textos, sob a licença descrita em [LICENSE-TEXTOS.md](LICENSE-TEXTOS.md), indique a autoria, a versão, a licença CC BY 4.0 e as mudanças feitas ao redistribuir.
 
 O titular é Fabricio Correia Lobascz.
 O método e o código foram feitos com ajuda do Claude e do Codex.

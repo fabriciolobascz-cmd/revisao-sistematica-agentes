@@ -12,9 +12,13 @@ Durante a busca, preserve as consultas e exportações originais. Registre dupli
 
 ## Cálculos da versão 0.2.0-beta
 
+Nos comandos desta página, troque cada `python` pelo executável do ambiente virtual, `.\.venv\Scripts\python.exe` no Windows ou `.venv/bin/python` no macOS e no Linux.
+
 O comando `python -m revisao exemplo` lê `exemplo/estudos.csv` para as contagens e `exemplo/voos.csv` para a metanálise. Em ambos, A representa a dobra e B, a asa plana. Cada linha da segunda planilha descreve um estudo com dois braços independentes. Use o cabeçalho do exemplo, uma chave de estudo por linha, médias na mesma unidade, desvios padrão amostrais, tamanhos dos braços e contagens de eventos. Cada n deve ser inteiro e pelo menos dois. Não repita participantes em várias linhas.
 
-`NR` ou campo vazio exclui a linha inteira dos dois cálculos. A regra conservadora deste exercício pode descartar informações úteis em outros projetos. Uma linha com eventos zero nos dois braços entra só na diferença de médias. O relatório identifica a linha e o motivo. Um valor inválido, como mais eventos que participantes ou dois desvios padrão nulos, interrompe a leitura.
+`NR` ou campo vazio exclui a linha inteira dos dois cálculos. A regra conservadora deste exercício pode descartar informações úteis em outros projetos. Uma linha com eventos zero nos dois braços entra só na diferença de médias. O relatório identifica a linha e o motivo. Um valor inválido, como mais eventos que participantes ou dois desvios padrão nulos, interrompe a leitura. A mensagem indica a linha e o campo.
+
+As colunas podem ser separadas por vírgula, ponto e vírgula ou tabulação. Os decimais aceitam ponto ou vírgula. Não use separador de milhar. `1.200` é lido como 1,2 e aparece em "Avisos de leitura" no relatório, porque também pode ser mil e duzentos. O programa recusa valores acima de 10¹², desvios padrão positivos abaixo de 10⁻¹² e braços com mais de um bilhão de participantes.
 
 - A diferença de médias (DM) é A menos B. Somamos as duas variâncias amostrais divididas pelos respectivos tamanhos. O efeito comum usa o inverso dessa soma como peso e o quantil normal para o IC. As linhas individuais do gráfico usam a mesma aproximação normal.
 - Para efeitos aleatórios, estimamos τ² por máxima verossimilhança restrita (REML). O programa compara o valor zero com máximos encontrados por busca numérica. O peso é o inverso da variância da DM acrescida de τ². O I² é calculado a partir do Q de Cochran e limitado abaixo por zero.
@@ -22,9 +26,9 @@ O comando `python -m revisao exemplo` lê `exemplo/estudos.csv` para as contagen
 - O ajuste de Hartung-Knapp não tem correção adicional. Com diferenças idênticas o intervalo pode ter largura zero. Com dois estudos pode ser muito amplo. A predição só aparece com três ou mais estudos e é incerta com poucos dados.
 - A razão de riscos (RR) compara A com B pelo método de Mantel-Haenszel. O IC usa a escala logarítmica. Um zero em apenas um braço de um estudo não exige somar uma constante. Se faltar evento em todo um braço do conjunto, não emitimos RR com IC.
 
-Cada medida exige ao menos dois estudos elegíveis. O relatório repete os cálculos sem uma linha por vez, inclusive quando a retirada impede a síntese. A retirada de um estudo com zero duplo deixa a RR inalterada. O CSV usa duas casas decimais nas estimativas. O relatório guarda até dez algarismos significativos. A comparação com R usa os números antes do arredondamento.
+Cada medida exige ao menos dois estudos elegíveis. O relatório repete os cálculos sem uma linha por vez, inclusive quando a retirada impede a síntese. A retirada de um estudo com zero duplo deixa a RR inalterada. O CSV usa duas casas decimais nas estimativas. Um efeito muito pequeno pode aparecer nele como 0.00. O relatório guarda até dez algarismos significativos. A comparação com R usa os números antes do arredondamento.
 
-Para calcular apenas a metanálise, use `python -m revisao metanalise exemplo/voos.csv saida/voos/resultados.csv`. Escolha uma pasta nova. O comando escreve também `relatorio.txt` e, se houver estudos, `floresta.svg` e `floresta.png` na mesma pasta. O SVG guarda os textos do gráfico. O PNG permite inserir a figura no DOCX. Para repetir só as contagens do exercício original, use os dois comandos abaixo depois de criar `saida/`.
+Para calcular apenas a metanálise, use `python -m revisao metanalise exemplo/voos.csv saida/voos/resultados.csv`. Escolha uma pasta nova. O comando escreve também `relatorio.txt` e, se houver estudos, `floresta.svg` e `floresta.png` na mesma pasta. Se um desses quatro nomes já existir, nada é gravado, a não ser que você acrescente `--sobrescrever`. A regra vale também para `analisar`, `gerar` e `comparar`. Só `exemplo` substitui os próprios arquivos em `saida/`. O SVG guarda os textos do gráfico. O PNG permite inserir a figura no DOCX. Para repetir só as contagens do exercício original, use os dois comandos abaixo.
 
 ```text
 python -m revisao analisar exemplo/estudos.csv saida/contagens.csv
@@ -35,13 +39,27 @@ python -m revisao gerar exemplo/manuscrito.txt saida/contagens.csv saida/contage
 
 Com modelo, o gerador usa CSV UTF-8 com cabeçalho `chave,valor`. Use chaves únicas com letras minúsculas sem acento ou sublinhado. Escreva os números com ponto decimal e sinal ou porcentagem quando necessários. O modelo usa `{{chave}}`, admite repetições e deve usar todas as chaves. O programa recusa algarismos digitados no modelo e troca ponto por vírgula no DOCX.
 
-Em `exemplo/sintese.txt`, cada linha não vazia corresponde a um parágrafo, uma linha de tabela delimitada por `|` ou à figura `!floresta`. A figura exige `floresta.png` ao lado do CSV. Use `# ` para o título e `## ` para seções. Termine com `## Referências` e uma entrada por linha, com chaves como `[LUM]`. O conferente compara números por posição, linhas da tabela e bytes do PNG. Não recalcula a figura a partir dos estudos.
+Em `exemplo/sintese.txt`, cada linha não vazia corresponde a um parágrafo, uma linha de tabela delimitada por `|` ou à figura `!floresta`. A figura exige `floresta.png` ao lado do CSV. Use `# ` para o título e `## ` para seções. Termine com `## Referências` e uma entrada por linha, com chaves como `[LUM]`. O conferente compara números por posição, linhas da tabela e bytes do PNG. Não recalcula a figura a partir dos estudos nem percebe mudanças de palavras.
 
 Ajuste `palavras` e `referencias` no TOML da revista. O contador reabre o DOCX e soma palavras separadas por espaços com ao menos uma letra ou algarismo no corpo. Inclui números e texto azul. Exclui títulos, tabelas, chaves de citação, texto vermelho e referências. A contagem pode diferir da adotada pela revista.
 
-Sem modelo, `conferir` lê parágrafos e células. Procura expressões como `−1,2 (IC 95% −2,0 a 0,3)`, `1.5 (95% CI 1.2–1.8)` e `33,3% (1/3)`. Aceita diferença de até meia unidade da última casa percentual. Também lê pares de colunas adjacentes como `Estimativa` e `IC` ou `n/N` e `%`. O aviso de número ausente compara valores numéricos sem distinguir unidade, sinal de porcentagem ou zeros finais.
+Sem modelo, `conferir` lê parágrafos, tabelas, caixas de texto e controles de conteúdo. ERRO indica uma contradição que o próprio trecho comprova. AVISO indica um ponto a conferir. O programa tenta outras leituras antes de acusar um erro. Em `1.234`, por exemplo, considera o ponto como decimal e como milhar.
 
-Separe a bibliografia com o título Referências ou References. O programa reconhece chaves como `[LUM]`, `[1]` e `[2–4]`, referências como `1.` e alguns formatos simples de sobrenome e ano. Anos, listas numeradas, colchetes e cores podem gerar falsos alertas. Citações automáticas, múltiplos autores, campos do Word e frases divididas entre parágrafos exigem revisão humana. Inspecione também cabeçalhos, rodapés, notas, imagens e alterações controladas.
+| O que é conferido | Exemplos que geram erro | Quando vira aviso |
+| --- | --- | --- |
+| Estimativa e IC com nível | `DM −3,1 (IC 95% −2,3 a 0,4)`, `RR 1.5 (95% CI from 0.8 to 1.2)` | Falta a sigla ou o nível do IC, a unidade muda, há vários intervalos ou não está claro qual número é a estimativa |
+| Limites do IC | `IC 95% 1,2 a 0,8` | O trecho seguinte muda o sentido do intervalo |
+| Contagem e porcentagem | `3/10 (40%)`, `3 de 10 (40%)`, `40% (3/10)` | n maior que N, porcentagem truncada, escore, dose, razão ou possível data |
+| Colunas de tabela | `RR (IC 95%)` com `1,5 (0,8 a 1,2)`, `Estimativa` ao lado de `IC 95%`, `n/N` ao lado de `%` | O cabeçalho não diz qual é a medida |
+| Citação sem referência | `[9]`, `[2–4]`, `[LUM]` e `Souza et al. (2021)` ausentes da lista | `(9)`, `(Souza, 2021)`, `[9]` no meio da frase ou lista com linhas não reconhecidas |
+| Referência sem citação | Entrada com número ou sigla nunca citada | Entrada por autor e ano, documento com notas de rodapé, título Bibliografia |
+| Marcas de rascunho | `[[rever]]`, `[inserir valor]`, `TODO:`, `???`, `XXX pacientes` | Texto em vermelho ou azul, `None`, `placeholder`, `(completar)` |
+
+A porcentagem pode diferir da fração em até meia unidade da última casa. Uma data entre parênteses de porcentagem, como `3/10 (40%)` para 3 de outubro, seria tomada por contagem. O aviso de número ausente compara valores sem distinguir unidade, sinal de porcentagem ou zeros finais.
+
+Separe a bibliografia com o título Referências ou References. O título pode ter número. A lista pode usar `[1]`, `1.`, `(1)`, `[LUM]`, a numeração automática do Word ou autor e ano. Ela termina em outro título, numa tabela ou numa legenda, e o que vem depois é conferido normalmente. Citações por autor são ligadas à entrada que contém o sobrenome e o ano. Sem uma lista reconhecida, sai um único aviso.
+
+O programa não lê notas, cabeçalhos, rodapés, equações nem imagens, e não reconhece realce amarelo. Frases divididas entre parágrafos exigem revisão humana. Ele recusa arquivos com mais de 3 milhões de caracteres, 30 MB de XML ou 500 MB no total depois de descompactados. Para guardar a lista de achados, acrescente `> achados.txt` ao comando. O arquivo sai em UTF-8.
 
 ## Entrega de arquivos por papel
 
@@ -58,11 +76,11 @@ A separação é operacional. Uma instrução de papel não bloqueia acesso a ar
 
 ## Marcações no rascunho
 
-`⟦A seleção foi confirmada pela equipe.⟧` fica em azul. O exemplo representa uma etapa presumida. Só retire os delimitadores e mantenha a afirmação se houver registro de que ocorreu. Se necessário, retire a frase e mantenha a tarefa pendente. `[[Verificar a fonte antes de circular.]]` fica em vermelho. Resolva a nota e remova-a. A conferência final bloqueia as duas cores. Nenhum teste pode confirmar por si só que uma ação humana ocorreu.
+`⟦A seleção foi confirmada pela equipe.⟧` fica em azul. O exemplo representa uma etapa presumida. Só retire os delimitadores e mantenha a afirmação se houver registro de que ocorreu. Se necessário, retire a frase e mantenha a tarefa pendente. `[[Verificar a fonte antes de circular.]]` fica em vermelho. Resolva a nota e remova-a. A conferência final bloqueia as duas cores. Nenhum teste confirma que uma ação humana ocorreu.
 
 ## Retomada depois de uma interrupção
 
-Use uma pasta inédita por rodada e etapa. No exemplo abaixo o comando filho só conta palavras. Nos comandos dos guias, troque `python` pelo executável do ambiente virtual.
+Use uma pasta inédita por rodada e etapa. No exemplo abaixo o comando filho só conta palavras. Troque os dois `python` pelo executável do ambiente virtual, inclusive o que vem depois de `--`.
 
 ```text
 python -m revisao retomar --pasta .trabalho/rodada-a/contagem --tentativas 3 --espera 60 --prazo 1800 -- python -m revisao contar saida/manuscrito.docx
