@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
 <title id="t">Confira os números do artigo antes de submeter</title>
 <desc id="d">Quatro frases fictícias com erros em destaque e a saída do programa, com dois erros e três avisos.</desc>
 <rect width="1280" height="560" fill="#EDF1F2"/>

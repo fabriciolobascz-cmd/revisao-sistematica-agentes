@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 560" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="560" viewBox="0 0 1280 560" role="img" aria-labelledby="t d" font-family="Segoe UI, Helvetica, Arial, sans-serif">
 <title id="t">Check the numbers in your paper before you submit</title>
 <desc id="d">Four fictional sentences with highlighted errors and the program output, with two errors and three warnings.</desc>
 <rect width="1280" height="560" fill="#EDF1F2"/>
