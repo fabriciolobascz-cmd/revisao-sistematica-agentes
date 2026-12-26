@@ -3,6 +3,7 @@
 ## 0.2.1-beta (26/12/2026)
 
 - `conferir` passou a comparar com o IC as diferenças escritas em palavras, como `1,5 m a mais (IC 95% 0,8 a 1,2)`, `2 dias menor` e `3 points higher`. Aceita `1,5 m a menos` com limites negativos. Se houver texto como "que o controle" antes do IC, ou se a diferença estiver em porcentagem, o achado sai como AVISO.
+- `XX` no lugar de um número passou a ser acusado. `XX%`, `n = XX`, `XX pacientes` e `X,X` saem como ERRO, e `XX pistas` como AVISO. Século XX, XX Congresso e cromossomos XX não geram achado.
 - Os READMEs ganharam uma demonstração na abertura.
 
 ## 0.2.0-beta (26/12/2026)

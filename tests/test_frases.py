@@ -2,7 +2,7 @@
 import pytest
 from docx import Document
 
-from revisao.avulso import conferir_avulso
+from revisao.avulso import conferir_avulso, normalizar, rascunho
 
 CORRETAS_PT = """
 RR 1,0 (IC 95% 0,8 a 1,2).
@@ -327,3 +327,94 @@ def test_diferenca_em_palavras_vira_aviso(pasta, frase):
     erros, avisos = achados(pasta, frase, LISTAS["numeros"])
     assert not erros
     assert any(F in a for a in avisos)
+
+
+# XX como numeral romano ou cromossomo, como número que falta e em caso duvidoso.
+XX_CERTO = """
+No início do século XX surgiram os planadores.
+Entre os séculos XIX e XX a técnica mudou.
+Do século XX ao XXI houve avanço.
+O XX Congresso Brasileiro ocorreu em 2015.
+O XX encontro de dobradura foi remoto.
+In the XX century paper was cheap.
+Mulheres com cariótipo 46,XX foram incluídas.
+Os cromossomos XX determinam o sexo feminino.
+Indivíduos XX e XY foram comparados.
+XX patients and XY patients were compared.
+O capítulo XX trata do tema.
+Ver anexo XX.
+Tabela XX traz os dados.
+Li X.X. e Wang X.X. Papel. 2019.
+A síndrome do triplo X foi excluída.
+O tamanho XXL não foi usado.
+A lei cita o inciso XX.
+Volume XX, número 3.
+O eixo X, Y e Z foi medido.
+Gene FOXX2 e marcador XX2.
+O estilo do século XX, copiado depois, voltou.
+Os anos XX marcaram a dobradura.
+Séc. XX: primeiras dobras.
+O 1º volume saiu no fim do séc. XX.
+Os genótipos XX, XY e X0 foram lidos.
+The karyotype was 46,XX in all cases.
+Papers from the XXI century.
+Os séculos XVIII, XIX e XX foram analisados.
+XX Jornada de Papel, Recife.
+Artigos do final do século XX (n = 12).
+We searched chapters XIX and XX.
+""".strip().splitlines()
+
+XX_FALTA = """
+A taxa foi de XX%.
+A taxa foi de XX % no grupo A.
+Incluímos XX pacientes.
+We included XX patients.
+Foram XX estudos no total.
+A amostra (n = XX) foi pequena.
+A média foi X,X m.
+A média foi XX,X m.
+The mean was XX.X m.
+O valor foi 0,XX.
+RR 1,5 (IC 95% XX a XX).
+RR 1.5 (95% CI: XX to XX).
+A média foi XX ± XX.
+Idade XX (XX) anos.
+O seguimento durou XX dias.
+Voaram XX m a mais.
+No século XX, XX pacientes voaram.
+Dos participantes, XX (XX%) desistiram.
+Foram excluídos XX artigos.
+The search found XX studies.
+A diferença foi 1,XX m.
+O IC 95% XX,X a XX,X foi largo.
+Mean time was XX ± XX s.
+Peso de XX kg na decolagem.
+Houve XX eventos no grupo B.
+""".strip().splitlines()
+
+XX_DUVIDA = """
+O vento foi medido em XX pistas.
+XX
+Os dados de XX foram perdidos.
+Foram usadas XX folhas de papel.
+We tested XX gliders.
+O total foi XX.
+Conforme XX, 2020.
+Os autores usaram XX modelos.
+O valor de p foi XX.
+Between XX and 30 gliders flew.
+Coleta entre XX e março.
+""".strip().splitlines()
+
+
+@pytest.mark.parametrize("esperado,frase", [
+    (e, f) for e, frases in ((None, XX_CERTO), (True, XX_FALTA), (False, XX_DUVIDA)) for f in frases])
+def test_xx(esperado, frase):
+    assert rascunho(normalizar(frase), False) is esperado
+
+
+def test_xx_no_documento(pasta):
+    erros, _ = achados(pasta, "A taxa foi de XX%.", LISTAS["numeros"])
+    assert len(erros) == 1 and R in erros[0]
+    erros, avisos = achados(pasta, "O vento foi medido em XX pistas.", LISTAS["numeros"])
+    assert not erros and any("possível marca" in a for a in avisos)

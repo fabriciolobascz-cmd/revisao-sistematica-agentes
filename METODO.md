@@ -53,7 +53,7 @@ Sem modelo, `conferir` lê parágrafos, tabelas, caixas de texto e controles de 
 | Colunas de tabela | `RR (IC 95%)` com `1,5 (0,8 a 1,2)`, `Estimativa` ao lado de `IC 95%`, `n/N` ao lado de `%` | O cabeçalho não diz qual é a medida |
 | Citação sem referência | `[9]`, `[2–4]`, `[LUM]` e `Souza et al. (2021)` ausentes da lista | `(9)`, `(Souza, 2021)`, `[9]` no meio da frase ou lista com linhas não reconhecidas |
 | Referência sem citação | Entrada com número ou sigla nunca citada | Entrada por autor e ano, documento com notas de rodapé, título Bibliografia |
-| Marcas de rascunho | `[[rever]]`, `[inserir valor]`, `TODO:`, `???`, `XXX pacientes` | Texto em vermelho ou azul, `None`, `placeholder`, `(completar)` |
+| Marcas de rascunho | `[[rever]]`, `[inserir valor]`, `TODO:`, `???`, `XXX pacientes`, `XX%`, `n = XX`, `X,X` | `XX pistas`, texto em vermelho ou azul, `None`, `placeholder`, `(completar)` |
 
 A porcentagem pode diferir da fração em até meia unidade da última casa. Uma data escrita como `3/10` e seguida de uma porcentagem entre parênteses pode ser tomada por contagem. O aviso de número ausente compara valores sem distinguir unidade, sinal de porcentagem ou zeros finais.
 

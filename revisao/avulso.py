@@ -157,6 +157,24 @@ TALVEZ = re.compile(
     r"\b(?:TODO|TBD|NaN|XXX)\b|^None$|"
     r"\b(?i:a preencher|to be filled|placeholder|inserir aqui)\b|"
     r"\((?i:completar|inserir|preencher|verificar|conferir)\)")
+# XX no lugar de um número. XX também é numeral romano e par de cromossomos.
+XX_NUMERO = re.compile(
+    rf"\bXX\s*%|\bX{{1,3}},X{{1,3}}\b|\b(?:XX+\.X+|X\.XX+)\b|\b(?!4[5-9],)\d+[.,]XX+\b|"
+    rf"\b[nN]\s*=\s*XX\b|{COM_NIVEL}\W*[+\-–]?XX\b|\bXX\s*±|±\s*XX\b|\bXX\s*\(\s*XX\b")
+XX_CONTADO = re.compile(
+    rf"\bXX\s+(?:{UNIDADE}|(?i:pacientes?|patients?|participantes?|participants?|casos?|cases|"
+    r"eventos?|events?|estudos?|studies|ensaios|trials|artigos|articles|pessoas|people)(?!\w))")
+XX_SOLTO = re.compile(r"\bXX\b(?!\s+[A-ZÀ-Ý])")
+GENETICA = re.compile(
+    r"\bX[Y0O]\b|\b4[5-9]\s*,\s*X|(?i:cromoss|chromos|gen[óo]tip|genotyp|cari[óo]tip|karyotyp|"
+    r"g[ôo]nad|gonad|\bsexos?\b|\bsex\b)")
+ROMANO = re.compile(
+    r"\b(?i:s[ée]c(?:s?\.|ulos?)|centur(?:y|ies)|anos|cap(?:[íi]tulos?|\.)|chapters?|vol(?:umes?|\.)|"
+    r"tomos?|livros?|artigos?|art\.|incisos?|anexos?|ap[êe]ndices?|appendix|tabelas?|"
+    r"tables?|quadros?|figuras?|figures?|partes?|parts?)\s+(?:(?!XX\b)[IVXLC]+\W+(?:\w{1,3}\s+){0,2})?XX\b|"
+    r"\b[IVXLC]*[IVLC][IVXLC]*\W+(?:(?:e|a|ao|o|do|and|to|the)\s+){0,2}XX\b|"
+    r"\bXX\W+(?:(?:e|a|ao|o|do|and|to|the)\s+){0,2}XX[IV]+\b|"
+    r"\bXX\s+(?i:centur|congress|encontro|simp[óo]si|jornada|edi[çc]|reuni|confer|olimp)")
 VERSAO = re.compile(r"(?i)(?:rascunho|draft|minuta)(?:\s+v?\d+(?:\.\d+)*)?")
 
 
@@ -392,9 +410,14 @@ def porcentagens(texto):
 
 def rascunho(texto, interno):
     """Devolva True para marca certa, False para suspeita e None sem achado."""
-    if CERTAS.search(texto) or (not interno and VERSAO.fullmatch(texto)):
+    if CERTAS.search(texto) or XX_NUMERO.search(texto) or (not interno and VERSAO.fullmatch(texto)):
         return True
-    return False if TALVEZ.search(texto) else None
+    solto = not GENETICA.search(texto)
+    if solto:
+        texto = ROMANO.sub(" ", texto)
+        if XX_CONTADO.search(texto):
+            return True
+    return False if TALVEZ.search(texto) or (solto and XX_SOLTO.search(texto)) else None
 
 
 CABECALHO = re.compile(

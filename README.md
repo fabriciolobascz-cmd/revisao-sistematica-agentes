@@ -17,7 +17,7 @@ A imagem traz as mensagens que o programa devolveu para esse texto.
 
 O programa não usa IA. Depois da instalação, funciona sem internet, e o manuscrito fica no seu computador. É gratuito e de código aberto.
 
-Ainda é uma versão beta e deixa passar erros. Por exemplo, não percebe que falta um número em `XX pistas`. O artigo ainda precisa de leitura humana.
+Ainda é uma versão beta e deixa passar erros. Por exemplo, não lê notas de rodapé nem percebe a troca de "a mais" por "a menos" quando os números continuam coerentes. O artigo ainda precisa de leitura humana.
 
 Testou no seu artigo? [Conte o que ele errou ou deixou passar](../../issues/new/choose), com uma frase inventada que repita o problema. Não envie trechos do manuscrito, porque a página é pública.
 
