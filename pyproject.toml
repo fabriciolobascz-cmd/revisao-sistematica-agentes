@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "revisao-agentes"
-version = "0.1.0b0"
+version = "0.2.0-beta"
+authors = [{name = "Fabricio Correia Lobascz"}]
 description = "Oficina local de conferência de manuscritos de revisão sistemática"
 requires-python = ">=3.11"
 dependencies = ["python-docx>=1.2,<2"]

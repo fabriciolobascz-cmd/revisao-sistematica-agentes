@@ -59,3 +59,14 @@ def test_indice_diferente_do_arquivo(tmp_path, monkeypatch, capsys):
     assert privado not in resultado
     subprocess.run(["git", "add", "texto.md"], check=True)
     assert main([]) == 0
+
+def test_atribuicao_restrita():
+    from revisao.privacidade import AUTORIA
+    for nome, linhas in AUTORIA.items():
+        for linha in linhas:
+            lista = {linha.lower().split()[-1]}
+            dados = linha.encode()
+            assert not inspecionar(nome, dados, lista)
+            assert inspecionar("outro.txt", dados, lista)
+            assert inspecionar(nome, dados + b" extra", lista)
+            assert inspecionar(nome, dados + b"\nprivado", {"privado"})

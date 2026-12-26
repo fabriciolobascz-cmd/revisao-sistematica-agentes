@@ -9,6 +9,17 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 LOCAL = "termos.local.txt"
+# Somente linhas completas de atribuição nos arquivos indicados.
+AUTORIA = {
+    "LICENSE": ("Copyright (c) 2026 Fabricio Correia Lobascz",
+                "Atribuição dos textos a Fabricio Correia Lobascz."),
+    "CITATION.cff": ("  - given-names: Fabricio Correia",
+                     'repository-code: "https://github.com/fabriciolobascz-cmd/revisao-sistematica-agentes"'),
+    "pyproject.toml": ('authors = [{name = "Fabricio Correia Lobascz"}]',),
+    "CONTRIBUTING.md": ("O titular é Fabricio Correia Lobascz.",),
+    "README.md": ("Autor e titular do código e dos textos: Fabricio Correia Lobascz.",),
+    "README.en.md": ("Author and copyright holder: Fabricio Correia Lobascz.",),
+}
 PADROES = {
     "email": r"[\w.+-]+@[\w.-]+\.[a-z]{2,}",
     "identificador pessoal": r"\b\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{3}[\dx]\b",
@@ -68,6 +79,14 @@ def inspecionar(nome, dados, lista):
         return problemas | {"binário não inspecionado"}
     if "\0" in texto:
         problemas.add("binário não inspecionado")
+    problemas.update(verificar(texto, set()))
+    if lista and nome in AUTORIA:
+        texto = "\n".join(l for l in texto.splitlines() if l not in AUTORIA[nome])
+    if lista and nome == "revisao/privacidade.py":
+        # Verifique também este módulo. Reconheça apenas as constantes acima.
+        for linhas in AUTORIA.values():
+            for linha in linhas:
+                texto = texto.replace(repr(linha), "").replace('"' + linha + '"', "")
     return problemas | verificar(texto, lista)
 
 

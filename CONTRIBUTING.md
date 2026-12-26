@@ -21,10 +21,15 @@ python -m revisao.privacidade saida/manuscrito.docx saida/resultados.csv saida/c
 
 A busca usa o Git para listar arquivos rastreados e novos que não estejam ignorados. Examina também a versão do índice se for diferente. Arquivos ignorados só entram quando indicados explicitamente. O teste geral usa a lista privada quando ela existe. O comando de privacidade exige uma lista preenchida por padrão. O modo `--publico` verifica apenas padrões gerais e o modelo vazio. É o modo usado na CI.
 
+A busca local reconhece as linhas exatas de autoria e o endereço público da citação nos arquivos indicados em `AUTORIA`, inclusive as próprias constantes. Mudanças na lista de exceções exigem revisão. Os padrões gerais continuam ativos nessas linhas.
+
 O relatório indica o arquivo e a categoria, sem imprimir o conteúdo encontrado. O código 1 indica alerta e o 2 indica busca incompleta. Termos de até três caracteres usam limites alfanuméricos. A comparação ignora acentos e diferenças entre maiúsculas e minúsculas. Há padrões para e-mail, conta, caminho local e identificadores. A busca lê texto UTF-8, XML e relações do DOCX. Imagens embutidas não passam por reconhecimento de texto. Outros binários geram alerta. O teste não reconhece toda informação pessoal, paráfrases ou resultados isolados e não varre o histórico.
 
 ## Origem e licença
 
 A implementação reescreve procedimentos de sete scripts locais de trabalho. Deles vieram as convenções de cor, a leitura de valores, a contagem no documento salvo, a comparação por item, o cuidado com o arredondamento, a retomada e a validação. Os exemplos, instruções e testes foram escritos para esta beta. Nenhum repositório externo foi incorporado. As dependências mantêm suas licenças.
 
-O código segue a licença MIT. Para os textos, indique a autoria, a versão, a licença CC BY 4.0 e as mudanças feitas ao redistribuir. Complete os campos pendentes de atribuição antes de publicar.
+O código segue a licença MIT. Para os textos, indique a autoria, a versão, a licença CC BY 4.0 e as mudanças feitas ao redistribuir.
+
+O titular é Fabricio Correia Lobascz.
+O método e o código foram feitos com ajuda do Claude e do Codex.

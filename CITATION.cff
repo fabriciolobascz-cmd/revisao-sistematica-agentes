@@ -1,10 +1,11 @@
 cff-version: 1.2.0
-message: "Antes de citar, preencha a autoria e confirme a versão usada."
+message: "Ao citar o programa, indique a versão usada. O método e o código foram feitos com ajuda do Claude e do Codex."
 title: "Revisão sistemática com agentes de IA"
 type: software
 authors:
-  - name: "[AUTORIA A PREENCHER]"
-version: "0.1.0-beta"
+  - given-names: Fabricio Correia
+    family-names: Lobascz
+version: "0.2.0-beta"
+repository-code: "https://github.com/fabriciolobascz-cmd/revisao-sistematica-agentes"
 license: MIT
-# Na publicação, completar a data e o endereço público do código.
-# Os textos seguem CC BY 4.0, conforme LICENSE.
+# Textos sob CC BY 4.0, conforme LICENSE.
