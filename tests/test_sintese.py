@@ -25,6 +25,16 @@ def test_exportar(tmp_path, capsys):
     assert svg == Path("exemplo/floresta.svg").read_text(encoding="utf-8")
 
 
+def test_falha_no_calculo_nao_grava(tmp_path, monkeypatch):
+    def falhar(*args):
+        raise ValueError("Figura indisponível")
+
+    monkeypatch.setattr("revisao.sintese.floresta", falhar)
+    with pytest.raises(ValueError, match="indisponível"):
+        exportar("exemplo/voos.csv", tmp_path / "resumo.csv")
+    assert not list(tmp_path.iterdir())
+
+
 def test_figura_individual():
     svg, _ = floresta([("A & B", -1, -2, 0)], {})
     assert "A &amp; B" in svg and "polygon" not in svg

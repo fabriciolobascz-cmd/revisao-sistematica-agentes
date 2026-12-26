@@ -55,7 +55,7 @@ Sem modelo, `conferir` lê parágrafos, tabelas, caixas de texto e controles de 
 | Referência sem citação | Entrada com número ou sigla nunca citada | Entrada por autor e ano, documento com notas de rodapé, título Bibliografia |
 | Marcas de rascunho | `[[rever]]`, `[inserir valor]`, `TODO:`, `???`, `XXX pacientes` | Texto em vermelho ou azul, `None`, `placeholder`, `(completar)` |
 
-A porcentagem pode diferir da fração em até meia unidade da última casa. Uma data entre parênteses de porcentagem, como `3/10 (40%)` para 3 de outubro, seria tomada por contagem. O aviso de número ausente compara valores sem distinguir unidade, sinal de porcentagem ou zeros finais.
+A porcentagem pode diferir da fração em até meia unidade da última casa. Uma data escrita como `3/10` e seguida de uma porcentagem entre parênteses pode ser tomada por contagem. O aviso de número ausente compara valores sem distinguir unidade, sinal de porcentagem ou zeros finais.
 
 Separe a bibliografia com o título Referências ou References. O título pode ter número. A lista pode usar `[1]`, `1.`, `(1)`, `[LUM]`, a numeração automática do Word ou autor e ano. Ela termina em outro título, numa tabela ou numa legenda, e o que vem depois é conferido normalmente. Citações por autor são ligadas à entrada que contém o sobrenome e o ano. Sem uma lista reconhecida, sai um único aviso.
 
