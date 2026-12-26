@@ -1,0 +1,11 @@
+# A dobra Nuvilha em pistas de neblina
+## Pergunta
+Um planador de papel com a dobra Nuvilha atravessa mais aros de névoa e acerta mais alvos do que um de asa plana? A intervenção, os desfechos e os estudos deste exercício são fictícios.
+## Método
+Cada estudo registra quantos aros o planador atravessou e quantos alvos de bruma atingiu numa série de voos. Subtraímos o total da asa plana do total da dobra em cada pista. Cada pista tem o mesmo peso na média.
+## Resultados
+Nos {{estudos}} estudos [LUM] [TRI] [ZUN], a diferença média foi de {{aros}} aros e {{alvos}} alvos por pista.
+## Referências
+[LUM] Ficticio-Lumavo. Pista de bruma baixa. Estudo fictício.
+[TRI] Ficticio-Trivelo. Pista de vento de lado. Estudo fictício.
+[ZUN] Ficticio-Zunira. Pista de névoa alta. Estudo fictício.

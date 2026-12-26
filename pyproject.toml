@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "revisao-agentes"
+version = "0.1.0b0"
+description = "Oficina local de conferência de manuscritos de revisão sistemática"
+requires-python = ">=3.11"
+dependencies = ["python-docx>=1.2,<2"]
+license = "MIT"
+
+[project.optional-dependencies]
+teste = ["pytest>=8,<10"]
+
+[project.scripts]
+conferir_manuscrito = "revisao.cli:conferir_cli"
+
+[tool.setuptools]
+packages = ["revisao"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

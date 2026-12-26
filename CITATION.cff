@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Antes de citar, preencha a autoria e confirme a versão usada."
+title: "Revisão sistemática com agentes de IA"
+type: software
+authors:
+  - name: "[AUTORIA A PREENCHER]"
+version: "0.1.0-beta"
+license: MIT
+# Na publicação, completar a data e o endereço público do código.
+# Os textos seguem CC BY 4.0, conforme LICENSE.

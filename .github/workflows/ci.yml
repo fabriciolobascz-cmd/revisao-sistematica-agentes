@@ -1,0 +1,26 @@
+name: Verificação da beta
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  teste:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[teste]"
+      - run: python -m pytest -q
+      - run: python -m revisao exemplo
+      - run: python -m revisao comparar exemplo/a.csv exemplo/b.csv saida/comparacao.csv
+      - run: python -m revisao.privacidade --publico saida/manuscrito.docx saida/resultados.csv saida/comparacao.csv

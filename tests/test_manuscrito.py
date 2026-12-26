@@ -1,0 +1,124 @@
+import shutil
+from pathlib import Path
+
+import pytest
+from docx import Document
+from docx.shared import RGBColor
+
+from revisao.cli import main
+from revisao.dados import numeros
+from revisao.manuscrito import AZUL, VERMELHO, contar, gerar
+
+DOC = Path("saida/manuscrito.docx")
+CSV = Path("saida/resultados.csv")
+MODELO = Path("exemplo/manuscrito.txt")
+LIMITES = Path("exemplo/revista.toml")
+
+
+@pytest.fixture
+def exemplo(tmp_path, monkeypatch):
+    shutil.copytree("exemplo", tmp_path / "exemplo")
+    monkeypatch.chdir(tmp_path)
+    assert main(["exemplo"]) == 0
+    return Document(DOC)
+
+
+def conferir():
+    return main(["conferir_manuscrito", str(DOC), str(CSV), str(MODELO), str(LIMITES)])
+
+
+def test_calculo_e_contagem(exemplo):
+    assert numeros(CSV) == {"estudos": "3", "aros": "4,33", "alvos": "2,33"}
+    assert contar(exemplo) == 88
+    assert conferir() == 0
+
+
+@pytest.mark.parametrize(("antes", "depois", "alerta"), [
+    ("4,33", "2,33", "número aros"),
+    ("4,33 aros e 2,33", "2,33 aros e 4,33", "número alvos"),
+    ("2,33", "", "ausente"),
+    ("2,33", "2,33%", "número alvos"),
+    ("por pista", "por pista 77", "número extra"),
+    ("[LUM]", "[XYZ]", "Citação sem referência"),
+    ("[LUM]", "[lum]", "chave bibliográfica inválida"),
+    ("[LUM]", "", "Referência sem citação"),
+    ("por pista", "[[editar]]", "marcação residual"),
+])
+def test_edicao_docx(exemplo, capsys, antes, depois, alerta):
+    p = next(p for p in exemplo.paragraphs if "Nos " in p.text)
+    assert antes in p.text
+    p.text = p.text.replace(antes, depois)
+    exemplo.save(DOC)
+    assert conferir() == 1
+    assert alerta in capsys.readouterr().out
+
+
+def test_uma_palavra_acima(exemplo, capsys):
+    LIM = contar(exemplo)
+    LIMITES.write_text(f"palavras = {LIM}\nreferencias = 3\n", encoding="utf-8")
+    assert conferir() == 0
+    p = exemplo.paragraphs[2]
+    p.add_run(" Extra")
+    exemplo.save(DOC)
+    assert conferir() == 1
+    assert f"{LIM + 1} > {LIM}" in capsys.readouterr().out
+
+
+def test_limite_de_referencias(exemplo, capsys):
+    LIMITES.write_text("palavras = 130\nreferencias = 2", encoding="utf-8")
+    assert conferir() == 1
+    assert "Limite de referencias" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("cor", "alerta"), [
+    (VERMELHO, "nota vermelha"), ("FF0000", "nota vermelha"), (AZUL, "etapa humana"),
+])
+def test_cor_sem_delimitador(exemplo, capsys, cor, alerta):
+    exemplo.paragraphs[-1].runs[0].font.color.rgb = RGBColor.from_string(cor)
+    exemplo.save(DOC)
+    assert conferir() == 1
+    assert alerta in capsys.readouterr().out
+
+
+def test_cores_e_contagem(exemplo):
+    texto = MODELO.read_text(encoding="utf-8")
+    MODELO.write_text(texto.replace("Nos ", "[[nota interna]] ⟦etapa pendente⟧ Nos "), encoding="utf-8")
+    gerar(MODELO, CSV, DOC)
+    doc = Document(DOC)
+    cores = {r.text: str(r.font.color.rgb) for p in doc.paragraphs for r in p.runs}
+    assert cores["nota interna"] == VERMELHO
+    assert cores["etapa pendente"] == AZUL
+    assert contar(doc) == contar(exemplo) + 2
+    assert conferir() == 1
+    for p in doc.paragraphs:
+        p.text = p.text
+    doc.save(DOC)
+    assert conferir() == 1
+
+
+@pytest.mark.parametrize("trecho", ["[[nota", "⟦nota]]", "50", "{{ausente}}", "{{aros}}%"])
+def test_modelo_invalido(exemplo, trecho):
+    MODELO.write_text(MODELO.read_text(encoding="utf-8") + "\n" + trecho, encoding="utf-8")
+    assert conferir() == 2
+
+
+@pytest.mark.parametrize("extra", ["aros,5", "extra,NaN", "extra,", "extra,3,2"])
+def test_csv_invalido(exemplo, extra):
+    with CSV.open("a", encoding="utf-8") as f:
+        f.write(extra + "\n")
+    assert conferir() == 2
+
+
+def test_sinal_e_percentual(exemplo):
+    CSV.write_text("chave,valor\nestudos,3\naros,-2.50\nalvos,+0.02%\n", encoding="utf-8")
+    gerar(MODELO, CSV, DOC)
+    assert conferir() == 0
+    assert "-2,50" in Document(DOC).paragraphs[6].text
+
+
+def test_documento_fora_do_formato(exemplo):
+    exemplo.add_table(rows=1, cols=1)
+    exemplo.save(DOC)
+    assert conferir() == 1
+    DOC.write_bytes(b"invalido")
+    assert conferir() == 2
