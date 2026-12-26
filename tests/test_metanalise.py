@@ -39,6 +39,15 @@ def test_exclusoes_e_retiradas():
     assert "comum = 0.9891471524" in texto.split("Sem Brumel")[1]
     assert "k_rr = 3" in texto.split("Sem Lumavo")[1].split("Sem Trivelo")[0]
     assert estudos[0][1] == pytest.approx(1.6)
+    linhas, _ = ler_estudos("exemplo/voos.csv")
+    refs = ler("retiradas.csv")
+    assert len(refs) == len(linhas)
+    for ref in refs:
+        sem = ref.pop("caso")
+        parcial, _, _ = sintetizar([l for l in linhas if l["estudo"] != sem])
+        assert parcial == pytest.approx({k: float(v) for k, v in ref.items()}, abs=1e-8, rel=0)
+        bloco = texto.split("Sem " + sem + "\n")[1].split("\n\n")[0]
+        assert bloco.strip().splitlines() == [f"{k} = {v:.10g}" for k, v in parcial.items()]
 
 
 def test_poucos_estudos_e_braco_sem_eventos():
